@@ -1,0 +1,6 @@
+{
+  "name": "English Fun Fair",
+  "description": "An interactive village fun fair game for 3AP English learners with vocabulary lessons, quizzes, letter tracing, and picture stories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
