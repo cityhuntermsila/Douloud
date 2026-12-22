@@ -47,12 +47,12 @@ export const DAYS_AR: string[] = [
 ];
 
 const LESSON_PINS = [
-  { show: '👷🩺🏫', c1: '#f4866b', d: '#c8422e', x: 13, y: 69 },
-  { show: '🎨⚽📅', c1: '#ffd066', d: '#d48216', x: 19, y: 34 },
-  { show: '🏙️🏥📮', c1: '#d98be6', d: '#8a3fa8', x: 34, y: 42 },
-  { show: '🚦🌉🗺️', c1: '#65d1f5', d: '#1986b5', x: 34, y: 78 },
-  { show: '🏖️⛰️☀️', c1: '#59c7ea', d: '#187ca8', x: 54, y: 84 },
-  { show: '✈️🚂🌍', c1: '#ffbe47', d: '#d47412', x: 69, y: 56 },
+  { show: '👷🩺🏫', c1: '#ff7e5f', d: '#c23b26', x: 13, y: 69 },
+  { show: '🎨⚽📅', c1: '#ffb84d', d: '#c9740c', x: 20, y: 39 },
+  { show: '🏙️🏥📮', c1: '#b56fe8', d: '#7632a8', x: 39, y: 45 },
+  { show: '🚦🌉🗺️', c1: '#38bdf8', d: '#0e7490', x: 37, y: 74 },
+  { show: '🏖️⛰️☀️', c1: '#2dd4bf', d: '#0f766e', x: 57, y: 80 },
+  { show: '✈️🚂🌍', c1: '#f59e0b', d: '#b45309', x: 71, y: 53 },
 ];
 
 const toVocab = (items: Array<{ icon: string; w: string }>): VocabItem[] =>
@@ -105,14 +105,14 @@ export const LEVELS: LevelConfig[] = [
     name: '5AP Grand Challenge',
     ar: 'التحدي الكبير · جميع الدروس',
     show: '⭐🏆⭐',
-    c1: '#52d6b6',
-    d: '#1c8c7c',
+    c1: '#facc15',
+    d: '#b45309',
     pools: ALL_POOLS,
     chat: ALL_CHATS,
     t: ['listen', 'pic', 'read', 'chat', 'days', 'chat'],
     n: 10,
-    x: 83,
-    y: 28,
+    x: 85,
+    y: 29,
   },
 ];
 
@@ -134,15 +134,14 @@ export const QUIZ_PROMPTS: Record<Exclude<QuestionType, 'days'>, [string, string
   chat: ['Choose the right answer.', 'اختر الجواب المناسب'],
 };
 
-// Path segments aligned to the 1344x768 isometric amusement park walkways
+// 6 smooth Bézier path segments aligned to the 16:9 (1600x900) Maqam Echahid / Algiers Bay map
 export const MAP_SEGMENTS: string[] = [
-  'M 64 590 C 96 565 118 548 148 530',
-  'M 148 530 C 175 435 205 335 255 261',
-  'M 255 261 C 335 255 395 288 457 323',
-  'M 457 323 C 512 415 480 515 457 599',
-  'M 457 599 C 545 642 635 660 726 645',
-  'M 726 645 C 835 615 895 520 927 430',
-  'M 927 430 C 1020 385 1075 300 1115 215',
+  'M 208 621 C 220 515 260 420 320 351',
+  'M 320 351 C 425 320 530 355 624 405',
+  'M 624 405 C 675 495 655 590 592 666',
+  'M 592 666 C 685 735 805 750 912 720',
+  'M 912 720 C 1035 670 1105 585 1136 477',
+  'M 1136 477 C 1225 415 1300 340 1360 261',
 ];
 
 export function randomPick<T>(arr: readonly T[]): T {

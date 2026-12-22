@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interactive Town Map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--sea:#0f8f96;--sun:#ffc21f;--soft:#4c666b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#87c774;color:var(--ink);font:600 17px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+.big{background:var(--coral);color:#fff;font-weight:800;font-size:19px;line-height:1.1;border-radius:999px;padding:9px 24px;box-shadow:0 5px 0 #97250f}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #97250f}
+.big.alt{background:var(--sea);box-shadow:0 5px 0 #0a5b60}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
+#hud button{pointer-events:auto}
+#say{flex:1;max-width:660px;background:var(--paper);border-radius:20px 20px 20px 4px;padding:7px 14px;font-weight:800;font-size:17px;line-height:1.22;min-height:50px;box-shadow:0 5px 0 rgba(20,52,59,.2);border:3px solid var(--sun)}
+#say span{display:block;font-size:14.5px;font-weight:600;color:#b83b24;margin-top:1px}
+#say.no{background:#ffd9cf;border-color:var(--coral)}#say.yes{background:#fff0a8;border-color:#1f9d5b}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{width:44px;height:44px;min-height:44px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:20px;line-height:1;box-shadow:0 4px 0 rgba(20,52,59,.2)}
+.ic[aria-pressed=true]{background:var(--sun)}
+.ic svg{width:22px;height:22px}
+#pts{padding:0 12px;border-radius:24px;background:var(--ink);color:#fff;height:44px;display:flex;align-items:center;gap:5px;font-weight:800;font-size:18px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#pts svg{width:19px;height:19px}
+
+#mapWrap{position:fixed;inset:0;padding:66px 8px 50px;display:flex;align-items:center;justify-content:center}
+#townSvg{width:100%;height:100%;max-width:1200px;display:block;filter:drop-shadow(0 8px 18px rgba(14,52,32,.25))}
+.bld{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .16s ease}
+.bld:hover{transform:scale(1.045)}
+.bld.ok rect.card-bg{stroke:#1f9d5b;stroke-width:6;fill:#e3f9ec}
+.bld.no{animation:shake .38s ease}
+.bld.no rect.card-bg{stroke:#e8452f;stroke-width:6;fill:#ffd6cd}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+#bottomBar{position:fixed;left:0;right:0;bottom:8px;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;z-index:5}
+#bottomBar>*{pointer-events:auto}
+.pill-bar{display:flex;align-items:center;gap:8px;background:rgba(255,253,246,.95);padding:3px 12px;border-radius:999px;font-weight:800;font-size:14.5px;box-shadow:0 3px 0 rgba(20,52,59,.22)}
+.nav-mini{width:30px;min-height:30px;height:30px;border-radius:50%;background:#e6f3f2;font-weight:800;display:grid;place-items:center}
+.nav-mini:hover{background:var(--sun)}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:rgba(11,74,80,.72);overflow:auto;z-index:8}
+.card{background:var(--paper);border-radius:30px;padding:20px clamp(16px,3vw,34px) 24px;width:min(760px,100%);text-align:center;box-shadow:0 10px 0 rgba(20,52,59,.3);border:5px solid var(--sun)}
+.sheet h2{font-family:"Lalezar","Baloo Bhaijaan 2",sans-serif;font-weight:400;line-height:1;margin:0;font-size:clamp(34px,6vw,52px);color:var(--sea)}
+.card p{margin:6px 0 12px;color:var(--soft);font-weight:600}
+.stars{display:flex;justify-content:center;gap:4px;margin-bottom:6px}#end .stars svg{width:54px;height:54px}
+#review{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:12px 0 14px}
+#review button{border-radius:16px;background:#eef6f5;padding:6px;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#review button:hover{background:#ffe48a}
+#review img{width:44px;height:44px;object-fit:contain}
+#review span{font-size:12.5px;color:var(--soft)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{font-size:14px;flex:none;width:100%;min-height:42px;padding:5px 10px}
+  #say span{font-size:12.5px}
+  .ic,#pts{height:38px;min-height:38px}.ic{width:38px;font-size:18px}
+  #mapWrap{padding:98px 2px 46px}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts"></div>
+    <button class="ic" id="hear" aria-label="Listen again"></button>
+    <button class="ic" id="ar" aria-label="Show Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ic" id="restart" aria-label="Restart" title="Restart">↺</button>
+  </div>
+</div>
+
+<div id="mapWrap">
+  <svg id="townSvg" viewBox="0 0 1200 620" aria-label="Illustrated town map. Follow the directions and tap the right building.">
+    <!-- Parkland & Grass -->
+    <rect x="0" y="0" width="1200" height="620" rx="28" fill="#89c972"/>
+    <rect x="10" y="10" width="1180" height="600" rx="22" fill="#95d47d" stroke="#fffdf6" stroke-width="5"/>
+    <!-- Decorative trees -->
+    <g fill="#5ea34b" opacity=".85">
+      <circle cx="28" cy="220" r="14"/><circle cx="1172" cy="220" r="14"/>
+      <circle cx="28" cy="420" r="14"/><circle cx="1172" cy="420" r="14"/>
+      <circle cx="256" cy="120" r="12"/><circle cx="944" cy="120" r="12"/>
+      <circle cx="256" cy="320" r="12"/><circle cx="944" cy="320" r="12"/>
+      <circle cx="256" cy="520" r="12"/><circle cx="944" cy="520" r="12"/>
+    </g>
+
+    <!-- Roads -->
+    <!-- Park Road (upper horizontal) -->
+    <rect x="20" y="196" width="1160" height="60" rx="10" fill="#64707c"/>
+    <line x1="36" y1="226" x2="1164" y2="226" stroke="#fff" stroke-width="5" stroke-dasharray="24 18"/>
+    <!-- School Road (lower horizontal) -->
+    <rect x="20" y="396" width="1160" height="60" rx="10" fill="#64707c"/>
+    <line x1="36" y1="426" x2="1164" y2="426" stroke="#fff" stroke-width="5" stroke-dasharray="24 18"/>
+    <!-- Main Street (center vertical) -->
+    <rect x="526" y="20" width="148" height="580" rx="10" fill="#596570"/>
+    <line x1="600" y1="36" x2="600" y2="584" stroke="#fff" stroke-width="5" stroke-dasharray="22 16"/>
+
+    <!-- Crosswalks -->
+    <g fill="#fffdf6" opacity=".92">
+      <rect x="540" y="246" width="14" height="10"/><rect x="566" y="246" width="14" height="10"/><rect x="593" y="246" width="14" height="10"/><rect x="620" y="246" width="14" height="10"/><rect x="646" y="246" width="14" height="10"/>
+      <rect x="540" y="446" width="14" height="10"/><rect x="566" y="446" width="14" height="10"/><rect x="593" y="446" width="14" height="10"/><rect x="620" y="446" width="14" height="10"/><rect x="646" y="446" width="14" height="10"/>
+    </g>
+
+    <!-- Street Name Signs -->
+    <g font-family="Baloo Bhaijaan 2,sans-serif" font-weight="800" font-size="16" text-anchor="middle">
+      <rect x="82" y="212" width="108" height="28" rx="8" fill="#12474f" stroke="#fffdf6" stroke-width="2"/>
+      <text x="136" y="232" fill="#fffdf6">Park Road</text>
+      <rect x="76" y="412" width="120" height="28" rx="8" fill="#12474f" stroke="#fffdf6" stroke-width="2"/>
+      <text x="136" y="432" fill="#fffdf6">School Road</text>
+      <rect x="542" y="310" width="116" height="28" rx="8" fill="#e8452f" stroke="#fffdf6" stroke-width="2"/>
+      <text x="600" y="330" fill="#fffdf6">Main Street</text>
+    </g>
+
+    <!-- Compass badge -->
+    <g transform="translate(600 58)">
+      <circle r="24" fill="#fffdf6" stroke="#12474f" stroke-width="3"/>
+      <path d="M0 -18 L6 -2 L0 -6 L-6 -2 Z" fill="#e8452f"/>
+      <text x="0" y="13" text-anchor="middle" font-size="14" font-weight="800" fill="#12474f">N</text>
+    </g>
+
+    <!-- Route line layer -->
+    <polyline id="routeLine" points="" fill="none" stroke="#ffc21f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 12" opacity="0"/>
+
+    <!-- Buildings layer -->
+    <g id="buildings"></g>
+
+    <!-- Start marker -->
+    <g transform="translate(600 556)">
+      <circle r="18" fill="#ffc21f" stroke="#14343b" stroke-width="3"/>
+      <text x="0" y="6" text-anchor="middle" font-size="13" font-weight="800" fill="#14343b">START</text>
+    </g>
+
+    <!-- Walking companion (Amine / Lina) -->
+    <g id="walker" transform="translate(600 518)">
+      <ellipse cx="0" cy="30" rx="22" ry="8" fill="rgba(0,0,0,.28)"/>
+      <image id="walkerImg" href="/assets/mascots/amine-idle.png" x="-30" y="-42" width="60" height="72" preserveAspectRatio="xMidYMid meet"/>
+    </g>
+  </svg>
+</div>
+
+<div id="bottomBar">
+  <div class="pill-bar">
+    <button class="nav-mini" id="prev" aria-label="Previous">◀</button>
+    <span id="prog">Mission 1 / 9</span>
+    <button class="nav-mini" id="nextMini" aria-label="Next">▶</button>
+  </div>
+  <button class="big alt" id="nextBtn" hidden>Next Mission →</button>
+</div>
+
+<svg id="fx" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<section class="sheet" id="end" hidden>
+  <div class="card">
+    <div class="stars" id="est"></div>
+    <h2>Town Explorer!</h2>
+    <p id="ep"></p>
+    <button class="big" id="again">Play again</button>
+    <div id="review"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BLDS=[
+  {id:'park',en:'Park',ar:'حديقة',ico:'/assets/icons/custom_garden.png',x:40,y:44,w:196,h:136,tint:'#dff7d8',edge:'#3f8f32',stop:[138,196]},
+  {id:'museum',en:'Museum',ar:'متحف',ico:'/assets/icons/custom_museum.png',x:284,y:44,w:196,h:136,tint:'#f7efd8',edge:'#a87832',stop:[382,196]},
+  {id:'stadium',en:'Stadium',ar:'ملعب',ico:'/assets/icons/stadium.png',x:720,y:44,w:196,h:136,tint:'#e0f1fa',edge:'#2f7fc1',stop:[818,196]},
+  {id:'hotel',en:'Hotel',ar:'فندق',ico:'/assets/icons/custom_hotel.png',x:964,y:44,w:196,h:136,tint:'#fcebe0',edge:'#d96b30',stop:[1062,196]},
+
+  {id:'school',en:'School',ar:'مدرسة',ico:'/assets/icons/custom_school.png',x:40,y:262,w:196,h:126,tint:'#fff5cf',edge:'#c9951c',stop:[138,396]},
+  {id:'library',en:'Library',ar:'مكتبة',ico:'/assets/icons/custom_library.png',x:284,y:262,w:196,h:126,tint:'#e8e6f7',edge:'#6a52a8',stop:[382,396]},
+  {id:'hospital',en:'Hospital',ar:'مستشفى',ico:'/assets/icons/custom_hospital.png',x:720,y:262,w:196,h:126,tint:'#e3f6fa',edge:'#1a8ba8',stop:[818,396]},
+  {id:'mosque',en:'Mosque',ar:'مسجد',ico:'/assets/icons/mosque.png',x:964,y:262,w:196,h:126,tint:'#e1f5ee',edge:'#1f8a65',stop:[1062,396]},
+
+  {id:'bank',en:'Bank',ar:'بنك',ico:'/assets/icons/custom_bank.png',x:40,y:466,w:196,h:130,tint:'#e6edf5',edge:'#395b80',stop:[138,456]},
+  {id:'café',en:'Café',ar:'مقهى',ico:'/assets/icons/hot_beverage.png',x:284,y:466,w:196,h:130,tint:'#fae9d9',edge:'#8f572d',stop:[382,456]},
+  {id:"baker's",en:"Baker's",ar:'مخبزة',ico:'/assets/icons/custom_bakery.png',x:720,y:466,w:196,h:130,tint:'#fff0d6',edge:'#c47b27',stop:[818,456]},
+  {id:'post office',en:'Post office',ar:'مكتب البريد',ico:'/assets/icons/custom_post_office.png',x:964,y:466,w:196,h:130,tint:'#fde6e6',edge:'#c43d3d',stop:[1062,456]}
+];
+const MISSIONS=[
+  {c:'Go straight ahead. Cross School Road. It is on your right, opposite the library.',ar:'سر مستقيماً واعبر طريق المدرسة. إنه على يمينك مقابل المكتبة.',a:'hospital',path:[[600,518],[600,426],[600,326],[720,326]]},
+  {c:"Don't cross any road. It is on your left, next to the café.",ar:'لا تعبر أي طريق. إنه على يسارك بجانب المقهى.',a:'bank',path:[[600,518],[600,456],[138,456]]},
+  {c:'Go straight ahead. Cross School Road and Park Road. It is on your right, opposite the museum.',ar:'سر مستقيماً واعبر طريق المدرسة وطريق الحديقة. إنه على يمينك مقابل المتحف.',a:'stadium',path:[[600,518],[600,226],[818,226],[818,180]]},
+  {c:'Go straight ahead. Cross School Road. It is on your left, between the school and Main Street.',ar:'سر مستقيماً واعبر طريق المدرسة. إنه على يسارك بين المدرسة والشارع الرئيسي.',a:'library',path:[[600,518],[600,326],[480,326]]},
+  {c:'Go up Main Street to the end. It is the green place on your left, next to the museum.',ar:'اصعد الشارع الرئيسي حتى النهاية. إنه المكان الأخضر على يسارك بجانب المتحف.',a:'park',path:[[600,518],[600,226],[138,226],[138,180]]},
+  {c:"Don't cross any road. It is on your right, next to the baker's.",ar:'لا تعبر أي طريق. إنه على يمينك بجانب المخبزة.',a:'post office',path:[[600,518],[600,456],[1062,456]]},
+  {c:'Go straight ahead and cross School Road. It is on your right, next to the hospital.',ar:'سر مستقيماً واعبر طريق المدرسة. إنه على يمينك بجانب المستشفى.',a:'mosque',path:[[600,518],[600,426],[1062,426],[1062,388]]},
+  {c:'Go straight ahead to the end of Main Street. It is on your right, next to the stadium.',ar:'سر مستقيماً إلى نهاية الشارع الرئيسي. إنه على يمينك بجانب الملعب.',a:'hotel',path:[[600,518],[600,226],[1062,226],[1062,180]]},
+  {c:"Don't cross any road. It is on your left, opposite the baker's.",ar:'لا تعبر أي طريق. إنه على يسارك مقابل المخبزة.',a:'café',path:[[600,518],[600,456],[382,456]]}
+];
+
+let sound=true,ac;const canTalk='speechSynthesis' in window;
+const talk=t=>{if(!sound||!canTalk||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.84;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}};
+const tune=(fs,step=.08,type='triangle',vol=.13)=>{if(!sound)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}};
+const SPK='<svg viewBox="0 0 28 28"><path d="M3 10h5l7-6v20l-7-6H3z" fill="currentColor"/>',WAV='<path d="M19 9q4 5 0 10M22.5 6q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',OFF='<path d="M19 10l7 8M26 10l-7 8" stroke="#e8452f" stroke-width="2.8" stroke-linecap="round"/></svg>',PLAY='<svg viewBox="0 0 26 26"><path d="M5 8q0-3 3-3h10q3 0 3 3v7q0 3-3 3h-6l-5 5v-5q-2 0-2-3z" fill="#0f8f96"/><path d="M11 8.5l6 3-6 3z" fill="#fff"/></svg>';
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.4L12 18l-6.5 3.7 1.4-7.4L1.5 9.2l7.3-.9z" fill="${on?'#ffc21f':'#d3dcdc'}"/></svg>`;
+
+const KEY='douloud-town-map-1';
+let best=0,arab=1,idx=0,pts=0,err=0,solved=false,walkRaf=0,bits=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){best=Math.min(3,d.best|0);if(d.arab===0||d.arab===1)arab=d.arab}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({best,arab}))}catch(e){}};
+const setWho=n=>{$('walkerImg').setAttribute('href',(n?1:0)?'/assets/mascots/lina-idle.png':'/assets/mascots/amine-idle.png')};
+const qp=new URLSearchParams(location.search).get('who');
+if(qp==='0'||qp==='1')setWho(Number(qp));else try{setWho(localStorage.getItem('douloud_companion')==='girl'?1:0)}catch(e){}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='douloud-companion')setWho(e.data.who)});
+addEventListener('storage',e=>{if(e.key==='douloud_companion'&&(e.newValue==='boy'||e.newValue==='girl'))setWho(e.newValue==='girl'?1:0)});
+
+const say=(en,ar,cls='')=>{$('say').className=cls;$('say').innerHTML=en+(arab||cls?`<span lang="ar">${ar}</span>`:'')};
+const score=()=>$('pts').innerHTML=STAR(1)+pts;
+const burst=(x=600,y=300,n=28)=>{if(calm)return;for(let i=0;i<n;i++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M0-9l3 6 6 3-6 3-3 6-3-6-6-3 6-3z');e.setAttribute('fill',['#ffc21f','#fff','#e8452f','#62d48f','#5cc4f5'][i%5]);$('fx').append(e);bits.push({e,x,y,vx:(Math.random()-.5)*660,vy:-220-Math.random()*360,t:1})}};
+let t0=0;const frame=n=>{const dt=Math.min(.04,(n-t0)/1000);t0=n;for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.x*2).toFixed(0)}) scale(${Math.max(0,b.t*1.4).toFixed(2)})`);if(b.t<=0){b.e.remove();bits.splice(i,1)}}requestAnimationFrame(frame)};requestAnimationFrame(n=>{t0=n;frame(n)});
+
+const drawBuildings=()=>{
+  $('buildings').innerHTML=BLDS.map(b=>`
+    <g class="bld" data-id="${b.id}" role="button" tabindex="0" aria-label="${b.en}">
+      <rect class="card-bg" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="20" fill="${b.tint}" stroke="${b.edge}" stroke-width="4"/>
+      <image href="${b.ico}" x="${b.x+b.w/2-38}" y="${b.y+8}" width="76" height="74" preserveAspectRatio="xMidYMid meet"/>
+      <text x="${b.x+b.w/2}" y="${b.y+b.h-26}" text-anchor="middle" font-family="Baloo Bhaijaan 2,sans-serif" font-weight="800" font-size="19" fill="#14343b">${b.en}</text>
+      <text class="b-ar" x="${b.x+b.w/2}" y="${b.y+b.h-7}" text-anchor="middle" font-family="Baloo Bhaijaan 2,sans-serif" font-weight="700" font-size="15" fill="#b83b24" ${arab?'':'hidden'}>${b.ar}</text>
+    </g>
+  `).join('');
+  document.querySelectorAll('.bld').forEach(g=>{
+    g.onclick=()=>pick(g.dataset.id,g);
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id,g)}};
+  });
+};
+const walkPath=ptsList=>{
+  cancelAnimationFrame(walkRaf);
+  $('routeLine').setAttribute('points',ptsList.map(p=>p.join(',')).join(' '));
+  $('routeLine').setAttribute('opacity','1');
+  if(calm||ptsList.length<2){const last=ptsList[ptsList.length-1];$('walker').setAttribute('transform',`translate(${last[0]} ${last[1]})`);return}
+  let seg=0,t=0,lastTime=performance.now();
+  const anim=now=>{
+    const dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;
+    const a=ptsList[seg],b=ptsList[seg+1],len=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));
+    t+=(dt*420)/len;
+    if(t>=1){seg++;t=0;if(seg>=ptsList.length-1){$('walker').setAttribute('transform',`translate(${ptsList[ptsList.length-1][0]} ${ptsList[ptsList.length-1][1]})`);return}}
+    const cur=ptsList[seg],nxt=ptsList[seg+1];
+    const x=cur[0]+(nxt[0]-cur[0])*t,y=cur[1]+(nxt[1]-cur[1])*t;
+    $('walker').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    walkRaf=requestAnimationFrame(anim);
+  };
+  walkRaf=requestAnimationFrame(anim);
+};
+const renderMission=()=>{
+  const m=MISSIONS[idx];solved=false;
+  cancelAnimationFrame(walkRaf);
+  $('walker').setAttribute('transform','translate(600 518)');
+  $('routeLine').setAttribute('opacity','0');
+  document.querySelectorAll('.bld').forEach(g=>g.classList.remove('ok','no'));
+  $('prog').textContent=`Mission ${idx+1} / ${MISSIONS.length}`;
+  $('nextBtn').hidden=true;
+  say(`Mission ${idx+1}: ${m.c}`,m.ar);
+  talk(m.c);
+};
+const pick=(id,g)=>{
+  if(solved)return;
+  const m=MISSIONS[idx],b=BLDS.find(x=>x.id===id);
+  if(id===m.a){
+    solved=true;pts+=3;score();g.classList.add('ok');
+    walkPath(m.path);
+    burst(b.x+b.w/2,b.y+b.h/2,32);
+    tune([523,659,784,1047]);
+    say(`You found the ${b.en}!`,`أحسنت! وصلت إلى: ${b.ar}`,'yes');
+    talk(`Well done! You found the ${b.en}!`);
+    try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'douloud-fungame-won',key:`map:${idx}`},location.origin)}catch(e){}
+    $('nextBtn').hidden=false;$('nextBtn').textContent=idx<MISSIONS.length-1?'Next Mission →':'See my stars!';
+  }else{
+    err++;g.classList.remove('no');void g.getBoundingClientRect();g.classList.add('no');
+    tune([240,185],.11,'sine',.2);
+    say(`That is the ${b.en}. Try again!`,`هذا هو ${b.ar}. حاول مرة أخرى!`,'no');
+    talk(`That is the ${b.en}. Try again!`);
+    setTimeout(()=>g.classList.remove('no'),450);
+  }
+};
+const finish=()=>{
+  const n=err<=2?3:err<=5?2:1;best=Math.max(best,n);save();
+  $('end').hidden=false;
+  $('est').innerHTML=[1,2,3].map(i=>STAR(i<=n)).join('');
+  $('ep').innerHTML=`${pts} points, ${err} wrong ${err===1?'turn':'turns'}. Tap any building to listen!<span lang="ar">رائع! اضغط على أي مبنى للاستماع إلى اسمه.</span>`;
+  $('review').innerHTML=BLDS.map(b=>`<button data-w="${b.en}"><img src="${b.ico}" alt=""><b>${b.en}</b><span lang="ar">${b.ar}</span></button>`).join('');
+  tune([523,659,784,1047,784,1047,1319],.11);talk('Amazing explorer! You completed all 9 missions!');
+};
+const resetAll=()=>{idx=0;pts=0;err=0;$('end').hidden=true;score();renderMission()};
+
+$('nextBtn').onclick=()=>{if(idx<MISSIONS.length-1){idx++;renderMission()}else finish()};
+$('prev').onclick=()=>{idx=(idx-1+MISSIONS.length)%MISSIONS.length;renderMission()};
+$('nextMini').onclick=()=>{idx=(idx+1)%MISSIONS.length;renderMission()};
+$('again').onclick=resetAll;$('restart').onclick=resetAll;
+$('review').onclick=e=>{const b=e.target.closest('[data-w]');if(b)talk(b.dataset.w)};
+$('hear').innerHTML=PLAY;$('hear').onclick=()=>talk(MISSIONS[idx].c);
+$('ar').setAttribute('aria-pressed',!!arab);
+$('ar').onclick=()=>{arab=arab?0:1;save();$('ar').setAttribute('aria-pressed',!!arab);document.querySelectorAll('.b-ar').forEach(t=>arab?t.removeAttribute('hidden'):t.setAttribute('hidden',''));const m=MISSIONS[idx];say(solved?`You found the ${m.a}!`:`Mission ${idx+1}: ${m.c}`,m.ar,solved?'yes':'')};
+$('snd').innerHTML=SPK+WAV;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').innerHTML=SPK+(sound?WAV:OFF);if(!sound&&canTalk)speechSynthesis.cancel()};
+
+drawBuildings();score();renderMission();
+}
+</script>
+</body>
+</html>

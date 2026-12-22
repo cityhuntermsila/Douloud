@@ -1,27 +1,64 @@
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { OFFLINE_AUDIO_MAP } from './offlineAudioMap';
+import {
+  buildVisemeTimeline,
+  sampleVisemeAtCharIndex,
+  sampleVisemeAtProgress,
+  VisemeId,
+  VisemeTimeline,
+} from './lipSync';
+
+export interface SpeechSyncState {
+  speaking: boolean;
+  pulse: number;
+  viseme: VisemeId;
+  progress: number;
+  speaker?: 'girl' | 'boy';
+  text: string;
+}
 
 let mutedState = false;
 let audioCtx: AudioContext | null = null;
 let sharedAudioEl: HTMLAudioElement | null = null;
 let speakingState = false;
 let speechPulse = 0;
+let currentViseme: VisemeId = 'rest';
+let currentProgress = 0;
+let currentSpeaker: 'girl' | 'boy' | undefined = undefined;
+let currentText = '';
+let activeTimeline: VisemeTimeline | null = null;
+let activeStartedAt = 0;
+let activeEstimatedMs = 1400;
+let activeMode: 'none' | 'audio' | 'webspeech' | 'native' = 'none';
+let lastPulseAt = 0;
 let speechFallbackTimer: number | null = null;
-let speechPulseTimer: number | null = null;
+let speechRafId: number | null = null;
 let activePlayToken = 0;
 
-type SpeechListener = (speaking: boolean, pulse: number) => void;
+type SpeechListener = (speaking: boolean, pulse: number, sync?: SpeechSyncState) => void;
 const speechListeners = new Set<SpeechListener>();
 
 function normalizeKey(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+export function getSpeechSyncState(): SpeechSyncState {
+  return {
+    speaking: speakingState,
+    pulse: speechPulse,
+    viseme: currentViseme,
+    progress: currentProgress,
+    speaker: currentSpeaker,
+    text: currentText,
+  };
+}
+
 function emitSpeechState() {
+  const snapshot = getSpeechSyncState();
   speechListeners.forEach((listener) => {
     try {
-      listener(speakingState, speechPulse);
+      listener(snapshot.speaking, snapshot.pulse, snapshot);
     } catch {
       // Ignore listener errors
     }
@@ -33,36 +70,103 @@ function clearSpeechTimers() {
     window.clearTimeout(speechFallbackTimer);
     speechFallbackTimer = null;
   }
-  if (speechPulseTimer !== null) {
-    window.clearInterval(speechPulseTimer);
-    speechPulseTimer = null;
+  if (speechRafId !== null) {
+    window.cancelAnimationFrame(speechRafId);
+    speechRafId = null;
   }
 }
 
-function setSpeaking(active: boolean, estimatedDurationMs = 1400) {
+function startLipSyncLoop(token: number) {
+  const tick = (now: number) => {
+    if (!speakingState || token !== activePlayToken) {
+      speechRafId = null;
+      return;
+    }
+
+    let progress = currentProgress;
+    if (activeMode === 'audio' && sharedAudioEl && isFinite(sharedAudioEl.duration) && sharedAudioEl.duration > 0) {
+      const leadTrim = Math.min(0.06, sharedAudioEl.duration * 0.04);
+      const tailTrim = Math.min(0.08, sharedAudioEl.duration * 0.06);
+      const span = Math.max(0.1, sharedAudioEl.duration - leadTrim - tailTrim);
+      progress = Math.max(0, Math.min(1, (sharedAudioEl.currentTime - leadTrim) / span));
+    } else {
+      const elapsed = Math.max(0, performance.now() - activeStartedAt);
+      progress = Math.max(0, Math.min(1, elapsed / Math.max(250, activeEstimatedMs)));
+    }
+
+    const nextViseme = sampleVisemeAtProgress(activeTimeline, progress);
+    const pulseDue = now - lastPulseAt >= 135;
+    if (nextViseme !== currentViseme || pulseDue) {
+      currentViseme = nextViseme;
+      currentProgress = progress;
+      if (pulseDue) {
+        speechPulse += 1;
+        lastPulseAt = now;
+      }
+      emitSpeechState();
+    } else {
+      currentProgress = progress;
+    }
+
+    speechRafId = window.requestAnimationFrame(tick);
+  };
+
+  speechRafId = window.requestAnimationFrame(tick);
+}
+
+function setSpeaking(
+  active: boolean,
+  estimatedDurationMs = 1400,
+  options?: {
+    text?: string;
+    speaker?: 'girl' | 'boy';
+    mode?: 'audio' | 'webspeech' | 'native';
+    token?: number;
+  }
+) {
   if (typeof window === 'undefined') return;
   clearSpeechTimers();
   speakingState = active;
+
   if (active) {
+    const token = options?.token ?? activePlayToken;
+    activeEstimatedMs = estimatedDurationMs;
+    activeStartedAt = performance.now();
+    lastPulseAt = activeStartedAt;
+    if (options?.mode) activeMode = options.mode;
+    if (options?.text !== undefined) {
+      currentText = options.text;
+      activeTimeline = buildVisemeTimeline(options.text);
+    }
+    if (options?.speaker !== undefined || options?.text !== undefined) {
+      currentSpeaker = options?.speaker;
+    }
+    currentProgress = 0;
+    currentViseme = sampleVisemeAtProgress(activeTimeline, 0);
     speechPulse += 1;
-    speechPulseTimer = window.setInterval(() => {
-      if (!speakingState) {
-        clearSpeechTimers();
-        return;
-      }
-      speechPulse += 1;
-      emitSpeechState();
-    }, 135);
+    emitSpeechState();
+
+    startLipSyncLoop(token);
     speechFallbackTimer = window.setTimeout(() => {
-      setSpeaking(false);
+      if (token === activePlayToken) {
+        setSpeaking(false);
+      }
     }, estimatedDurationMs);
+  } else {
+    activeMode = 'none';
+    activeTimeline = null;
+    currentViseme = 'rest';
+    currentProgress = 0;
+    currentSpeaker = undefined;
+    currentText = '';
+    emitSpeechState();
   }
-  emitSpeechState();
 }
 
 export function subscribeSpeech(listener: SpeechListener): () => void {
   speechListeners.add(listener);
-  listener(speakingState, speechPulse);
+  const snapshot = getSpeechSyncState();
+  listener(snapshot.speaking, snapshot.pulse, snapshot);
   return () => {
     speechListeners.delete(listener);
   };
@@ -195,11 +299,26 @@ function speakWithWebFallback(
     utterance.rate = rate;
     utterance.pitch = speaker === 'girl' ? 1.12 : speaker === 'boy' ? 0.94 : 1.0;
     utterance.onstart = () => {
-      if (token === activePlayToken) setSpeaking(true, estimatedMs + 600);
+      if (token === activePlayToken) {
+        setSpeaking(true, estimatedMs + 600, {
+          text: trimmed,
+          speaker,
+          mode: 'webspeech',
+          token,
+        });
+      }
     };
-    utterance.onboundary = () => {
+    utterance.onboundary = (evt) => {
       if (token === activePlayToken && speakingState) {
+        if (typeof evt.charIndex === 'number' && activeTimeline) {
+          currentViseme = sampleVisemeAtCharIndex(activeTimeline, evt.charIndex);
+          currentProgress = Math.max(
+            0,
+            Math.min(1, evt.charIndex / Math.max(1, trimmed.length))
+          );
+        }
         speechPulse += 1;
+        lastPulseAt = performance.now();
         emitSpeechState();
       }
     };
@@ -209,7 +328,12 @@ function speakWithWebFallback(
     utterance.onerror = () => {
       if (token === activePlayToken) setSpeaking(false);
     };
-    setSpeaking(true, estimatedMs);
+    setSpeaking(true, estimatedMs, {
+      text: trimmed,
+      speaker,
+      mode: 'webspeech',
+      token,
+    });
     window.speechSynthesis.speak(utterance);
   } catch {
     if (token === activePlayToken) setSpeaking(false);
@@ -224,7 +348,12 @@ function speakWithNativeOrWebFallback(
   speaker?: 'girl' | 'boy'
 ) {
   if (Capacitor.isNativePlatform()) {
-    setSpeaking(true, estimatedMs + 600);
+    setSpeaking(true, estimatedMs + 600, {
+      text: trimmed,
+      speaker,
+      mode: 'native',
+      token,
+    });
     TextToSpeech.speak({
       text: trimmed,
       lang: 'en-GB',
@@ -282,7 +411,12 @@ export function speak(text?: string | null, rate = 0.85, speaker?: 'girl' | 'boy
       el.playbackRate = playbackRate;
       el.volume = 1.0;
 
-      setSpeaking(true, estimatedMs + 500);
+      setSpeaking(true, estimatedMs + 500, {
+        text: trimmed,
+        speaker,
+        mode: 'audio',
+        token,
+      });
       const playPromise = el.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {

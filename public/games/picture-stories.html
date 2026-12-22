@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3 Picture Stories — Comic Theatre</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--sea:#0f8f96;--sun:#ffc21f;--soft:#4c666b;--ok:#1f9d5b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#f7c97e 0%,#fce7bc 45%,#7cccd6 100%);color:var(--ink);font:600 16px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+.big{background:var(--coral);color:#fff;font-weight:800;font-size:16.5px;line-height:1.1;border-radius:999px;padding:8px 22px;box-shadow:0 4px 0 #97250f}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #97250f}
+.big.alt{background:var(--sea);box-shadow:0 4px 0 #0a5b60}
+.big.ok{background:var(--ok);box-shadow:0 4px 0 #137343}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:10}
+#hud button{pointer-events:auto}
+#say{flex:1;max-width:600px;background:var(--paper);border-radius:18px 18px 18px 4px;padding:6px 14px;font-weight:800;font-size:16.5px;line-height:1.22;min-height:46px;box-shadow:0 4px 0 rgba(20,52,59,.18);border:2.5px solid var(--sun)}
+#say span{display:block;font-size:14px;font-weight:600;color:#b83b24}
+#say.yes{background:#fff3b8;border-color:var(--ok)}
+#say.no{background:#ffd9cf;border-color:var(--coral)}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{width:42px;height:42px;min-height:42px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(20,52,59,.18)}
+.ic[aria-pressed=true]{background:var(--sun)}
+.ic svg{width:22px;height:22px}
+#pts{padding:0 12px;border-radius:22px;background:var(--ink);color:#fff;height:42px;display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#pts svg{width:19px;height:19px}
+
+#app{position:fixed;inset:0;padding:62px 10px 10px;display:flex;flex-direction:column;gap:8px;overflow:auto;z-index:2}
+.st-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,253,246,.95);border-radius:18px;padding:6px 12px;box-shadow:0 3px 0 rgba(20,52,59,.16)}
+.st-title{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}
+.st-title small{color:#b83b24;font-size:14.5px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{border-radius:999px;padding:4px 12px;min-height:34px;font-weight:800;font-size:14px;background:#e6f3f2;border:2px solid #c3dcda}
+.tab.cur{background:var(--sea);border-color:#0a5b60;color:#fff}
+.tab.done{background:#dcf7e6;border-color:var(--ok);color:#125934}
+.tab.cur.done{background:var(--ok);color:#fff}
+
+.content{flex:1;min-height:0;background:var(--paper);border-radius:22px;border:3px solid #f4d88c;box-shadow:0 6px 0 rgba(20,52,59,.18);padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.comic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel-card{position:relative;border-radius:20px;border:4px solid #e4cc8a;padding:10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 5px 0 rgba(20,52,59,.15);transition:transform .2s ease,border-color .2s ease}
+.panel-card:hover{transform:translateY(-2px);border-color:var(--sea)}
+.panel-card.speaking{border-color:var(--coral);box-shadow:0 0 0 4px #ffd23e,0 6px 0 rgba(20,52,59,.18);transform:scale(1.02)}
+.panel-card.ok{border-color:var(--ok);background:#e3f9ec !important}
+.panel-card.no{border-color:var(--coral);animation:wobble .35s ease}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pnum{position:absolute;top:8px;left:10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center}
+.p-icons{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px;padding:6px 10px;background:rgba(255,255,255,.72);border-radius:16px;width:100%}
+.p-icons img{width:clamp(46px,7vw,62px);height:clamp(46px,7vw,62px);object-fit:contain;filter:drop-shadow(0 3px 5px rgba(20,52,59,.16))}
+.panel-card p{margin:0;font-size:clamp(14.5px,1.8vw,17px);font-weight:800;color:var(--ink);line-height:1.25}
+.panel-card small{color:#b83b24;font-weight:700;font-size:14px}
+
+.tf-list{display:flex;flex-direction:column;gap:8px}
+.tf-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#f4faf9;border:2.5px solid #cfe6e4;border-radius:16px;padding:8px 12px}
+.tf-row.ok{background:#e3f9ec;border-color:var(--ok)}
+.tf-row.no{background:#ffd6cd;border-color:var(--coral);animation:wobble .35s ease}
+.tf-text{display:flex;align-items:center;gap:8px;flex:1;min-width:200px}
+.tf-text b{font-size:15.5px}
+.tf-text small{display:block;color:#b83b24;font-size:13.5px;font-weight:700}
+.spk-mini{width:32px;min-height:32px;height:32px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;flex:none}
+.tf-btns{display:flex;gap:8px}
+.tf-btn{min-height:38px;border-radius:999px;padding:4px 16px;font-weight:800;font-size:14.5px;border:2.5px solid #cbdcd9;background:#fff}
+.tf-btn.t:hover:not(:disabled){background:#d4f7e0;border-color:var(--ok)}
+.tf-btn.f:hover:not(:disabled){background:#ffd6cd;border-color:var(--coral)}
+.tf-btn.picked{background:var(--ok);color:#fff;border-color:#137343}
+
+.slots-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sb-slot{min-height:76px;border-radius:16px;border:3px dashed #8a5228;background:#fff9eb;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;font-size:12.5px;font-weight:700;color:#6b5430}
+.sb-slot.filled{border-style:solid;border-color:var(--ok);background:#e3f9ec;color:var(--ink)}
+.sb-slot img{width:36px;height:36px;object-fit:contain}
+.sb-num{font-family:"Lalezar",sans-serif;font-size:20px;color:#b83b24;line-height:1}
+
+.host-bar{display:flex;align-items:center;gap:8px;margin-top:auto}
+#hostImg{width:46px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(20,52,59,.25));flex:none}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.sheet{position:fixed;inset:0;background:rgba(11,74,80,.72);display:grid;place-items:center;padding:14px;overflow:auto;z-index:25}
+.card{background:var(--paper);border-radius:28px;padding:20px clamp(16px,3vw,30px) 24px;width:min(780px,100%);text-align:center;box-shadow:0 10px 0 rgba(20,52,59,.3);border:5px solid var(--sun)}
+.card h1{font-family:"Lalezar","Baloo Bhaijaan 2",sans-serif;font-weight:400;margin:0;font-size:clamp(32px,5.5vw,48px);color:var(--sea);line-height:1.05}
+.card h1 span{font-size:.66em;color:var(--coral)}
+.card p{margin:6px 0 14px;color:var(--soft)}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sbtn{background:#eef6f5;border:3px solid #bed9d7;border-radius:20px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;font-weight:800;font-size:16.5px}
+.sbtn:hover{background:#ffeaa0;border-color:var(--sun)}
+.sbtn img{width:64px;height:64px;object-fit:contain}
+.sbtn small{color:#b83b24;font-size:14px;font-weight:700}
+.stars{display:flex;justify-content:center;gap:3px}.stars svg{width:22px;height:22px}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:680px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{width:100%;font-size:14.5px;min-height:42px;padding:5px 10px}
+  .ic,#pts{height:38px;min-height:38px}.ic{width:38px;font-size:18px}
+  #app{padding:96px 6px 12px}
+  .comic-grid,.shelf{grid-template-columns:1fr}
+  .slots-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts"></div>
+    <button class="ic" id="hear" aria-label="Listen again"></button>
+    <button class="ic" id="ar" aria-label="Show Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ic" id="map" aria-label="Choose a story" title="Choose a story">
+      <svg viewBox="0 0 26 26"><path d="M13 24S4 15 4 9.5a9 9 0 0 1 18 0C22 15 13 24 13 24z" fill="#e8452f"/><circle cx="13" cy="9.5" r="3.6" fill="#fff"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="app" hidden>
+  <div class="st-head">
+    <div class="st-title"><span id="stTitle"></span><small id="stAr" lang="ar"></small></div>
+    <div class="tabs" id="stTabs"></div>
+  </div>
+  <div class="content" id="content"></div>
+</main>
+
+<section class="sheet" id="shelfSheet">
+  <div class="card">
+    <h1>3 Picture Stories <span lang="ar">3 قصص مصوّرة</span></h1>
+    <p>Listen to each comic story, answer True or False, and put the panels in order!<span lang="ar">استمع إلى كل قصة مصوّرة، أجب بصح أو خطأ، ثم رتّب مشاهد القصة!</span></p>
+    <div class="shelf" id="shelf"></div>
+  </div>
+</section>
+
+<svg id="fx" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mix=a=>{const b=[...a];for(let i=b.length;i--;){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b};
+const STORIES=[
+  {num:1,title:"Grandpa's Hobby",ar:'هواية الجدّ',thumb:'/assets/icons/custom_barber.png',
+   panels:[
+     {bg:'#fff4dc',icons:['/assets/icons/grandfather.png','/assets/icons/custom_barber.png'],en:'This is my grandpa Ahmed. He is a barber.',ar:'هذا جدي أحمد. إنه حلاّق.'},
+     {bg:'#e6f4f7',icons:['/assets/icons/custom_barber_shop.png','/assets/icons/scissors.png'],en:"He cuts hair in his barber's shop.",ar:'يقصّ الشعر في محل الحلاقة.'},
+     {bg:'#e5f7e6',icons:['/assets/icons/calendar.png','/assets/icons/fishing_pole.png'],en:'On Fridays, he enjoys fishing by the river.',ar:'في أيام الجمعة يستمتع بالصيد قرب النهر.'},
+     {bg:'#fff0f3',icons:['/assets/icons/fish.png','/assets/icons/happy.png'],en:'He loves his hobby. He is patient and calm.',ar:'يحب هوايته. إنه صبور وهادئ.'}
+   ],
+   tf:[
+     {s:'Grandpa Ahmed is a baker.',ar:'الجد أحمد خبّاز.',a:false},
+     {s:"He works in a barber's shop.",ar:'يعمل في محل حلاقة.',a:true},
+     {s:'He goes fishing on Fridays.',ar:'يذهب للصيد أيام الجمعة.',a:true},
+     {s:'He is angry and messy.',ar:'إنه غاضب وفوضوي.',a:false}
+   ]},
+  {num:2,title:'Lost in the City',ar:'ضائع في المدينة',thumb:'/assets/icons/custom_library.png',
+   panels:[
+     {bg:'#e8f2fc',icons:['/assets/icons/custom_museum.png','/assets/icons/custom_library.png'],en:'Adam is new in Oran. He wants to go to the library.',ar:'آدم جديد في وهران ويريد الذهاب إلى المكتبة.'},
+     {bg:'#fff4dc',icons:['/assets/icons/grandmother.png','/assets/icons/folded_hands.png'],en:'“Excuse me, can you show me the way to the library, please?”',ar:'«عذراً، هل يمكنك أن تدلّني على الطريق إلى المكتبة من فضلك؟»'},
+     {bg:'#e5f7f0',icons:['/assets/icons/up_arrow.png','/assets/icons/children_crossing.png','/assets/icons/left_arrow.png'],en:'“Go straight ahead, cross the road and turn left.”',ar:'«سر مستقيماً واعبر الطريق ثم اتجه يساراً.»'},
+     {bg:'#f3ecfb',icons:['/assets/icons/custom_library.png','/assets/icons/custom_museum.png','/assets/icons/happy.png'],en:'The library is next to the museum. “Thank you!” “You are welcome.”',ar:'المكتبة بجانب المتحف. «شكراً لك!» «على الرحب والسعة.»'}
+   ],
+   tf:[
+     {s:'Adam wants to go to the hospital.',ar:'يريد آدم الذهاب إلى المستشفى.',a:false},
+     {s:'He must turn left.',ar:'يجب أن يتجه يساراً.',a:true},
+     {s:'The library is next to the museum.',ar:'المكتبة بجانب المتحف.',a:true},
+     {s:'Adam lives in Oran for a long time.',ar:'يعيش آدم في وهران منذ زمن طويل.',a:false}
+   ]},
+  {num:3,title:"Sami's Trip to Bejaia",ar:'رحلة سامي إلى بجاية',thumb:'/assets/icons/beach_with_umbrella.png',
+   panels:[
+     {bg:'#fff4dc',icons:['/assets/icons/house.png','/assets/icons/luggage.png'],en:'It is summer. Sami and his family are preparing their luggage.',ar:'إنه فصل الصيف. سامي وعائلته يحضّرون الأمتعة.'},
+     {bg:'#e5f4fc',icons:['/assets/icons/car.png','/assets/icons/motorway.png','/assets/icons/sun.png'],en:'They are travelling to Bejaia by car.',ar:'إنهم يسافرون إلى بجاية بالسيارة.'},
+     {bg:'#e3f7f5',icons:['/assets/icons/beach_with_umbrella.png','/assets/icons/person_swimming.png','/assets/icons/camera_with_flash.png'],en:'At the beach, Sami is swimming and his sister is taking photos.',ar:'على الشاطئ، سامي يسبح وأخته تلتقط الصور.'},
+     {bg:'#ffe9df',icons:['/assets/icons/sunrise.png','/assets/icons/ice_cream.png','/assets/icons/happy.png'],en:'In the evening, they eat ice cream. What a great day!',ar:'في المساء يتناولون المثلجات. يا له من يوم رائع!'}
+   ],
+   tf:[
+     {s:'It is winter.',ar:'إنه فصل الشتاء.',a:false},
+     {s:'They are travelling by car.',ar:'إنهم يسافرون بالسيارة.',a:true},
+     {s:'Sami is swimming.',ar:'سامي يسبح.',a:true},
+     {s:'His sister is fishing.',ar:'أخته تصطاد السمك.',a:false}
+   ]}
+];
+
+let sound=true,ac;const canTalk='speechSynthesis' in window;
+const talk=t=>{if(!sound||!canTalk||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.84;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}};
+const tune=(fs,step=.08,type='triangle',vol=.13)=>{if(!sound)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}};
+const SPK='<svg viewBox="0 0 28 28"><path d="M3 10h5l7-6v20l-7-6H3z" fill="currentColor"/>',WAV='<path d="M19 9q4 5 0 10M22.5 6q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',OFF='<path d="M19 10l7 8M26 10l-7 8" stroke="#e8452f" stroke-width="2.8" stroke-linecap="round"/></svg>',PLAY='<svg viewBox="0 0 26 26"><path d="M5 8q0-3 3-3h10q3 0 3 3v7q0 3-3 3h-6l-5 5v-5q-2 0-2-3z" fill="#0f8f96"/><path d="M11 8.5l6 3-6 3z" fill="#fff"/></svg>';
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.4L12 18l-6.5 3.7 1.4-7.4L1.5 9.2l7.3-.9z" fill="${on?'#ffc21f':'#d3dcdc'}"/></svg>`;
+
+const KEY='douloud-sit-stories-1';
+let saved={done:{},arab:1},who=0,stIdx=0,tab='comic',playingIdx=-1,playTimers=[],tfAns={},orderIdx=0,shuffled=[0,1,2,3],lastSay='',bits=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){saved.done=d.done||{};if(d.arab===0||d.arab===1)saved.arab=d.arab}}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+const award=key=>{if(!saved.done[key]){saved.done[key]=1;persist()}try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'douloud-situation-won',key},location.origin)}catch(e){}};
+const starsOf=num=>(saved.done['st:'+num]?1:0)+(saved.done['stord:'+num]?1:0)+(saved.done['st:'+num]&&saved.done['stord:'+num]?1:0);
+const hostSrc=()=>who?'/assets/mascots/lina-idle.png':'/assets/mascots/amine-idle.png';
+const setWho=n=>{who=n?1:0;const hi=$('hostImg');if(hi)hi.src=hostSrc()};
+const qp=new URLSearchParams(location.search).get('who');
+if(qp==='0'||qp==='1')setWho(Number(qp));else try{setWho(localStorage.getItem('douloud_companion')==='girl'?1:0)}catch(e){}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='douloud-companion')setWho(e.data.who)});
+addEventListener('storage',e=>{if(e.key==='douloud_companion'&&(e.newValue==='boy'||e.newValue==='girl'))setWho(e.newValue==='girl'?1:0)});
+
+const stopPlay=()=>{playTimers.forEach(clearTimeout);playTimers=[];playingIdx=-1};
+const say=(en,ar='',cls='')=>{lastSay=en;$('say').className=cls;$('say').innerHTML=en+((saved.arab||cls)&&ar?`<span lang="ar">${ar}</span>`:'')};
+const score=()=>$('pts').innerHTML=STAR(1)+Object.keys(saved.done).length;
+const burst=(n=28)=>{if(calm)return;for(let i=0;i<n;i++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M0-9l3 6 6 3-6 3-3 6-3-6-6-3 6-3z');e.setAttribute('fill',['#ffc21f','#fff','#e8452f','#62d48f','#5cc4f5'][i%5]);$('fx').append(e);bits.push({e,x:600+(Math.random()-.5)*220,y:240,vx:(Math.random()-.5)*660,vy:-220-Math.random()*360,t:1})}};
+let t0=0;const frame=n=>{const dt=Math.min(.04,(n-t0)/1000);t0=n;for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.x*2).toFixed(0)}) scale(${Math.max(0,b.t*1.4).toFixed(2)})`);if(b.t<=0){b.e.remove();bits.splice(i,1)}}requestAnimationFrame(frame)};requestAnimationFrame(n=>{t0=n;frame(n)});
+
+const renderShelf=()=>{
+  stopPlay();$('app').hidden=true;$('shelfSheet').hidden=false;
+  $('shelf').innerHTML=STORIES.map((s,i)=>{const st=starsOf(s.num);return`<button class="sbtn" data-i="${i}"><img src="${s.thumb}" alt=""><b>${s.num}. ${s.title}</b><small lang="ar">${s.ar}</small><div class="stars">${[1,2,3].map(k=>STAR(k<=st)).join('')}</div></button>`}).join('');
+  document.querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>openStory(Number(b.dataset.i)));
+  say('Choose a comic story!','اختر قصة مصوّرة لتبدأ!');
+};
+const openStory=i=>{
+  stopPlay();stIdx=i;tab='comic';tfAns={};orderIdx=0;shuffled=mix([0,1,2,3]);
+  $('shelfSheet').hidden=true;$('app').hidden=false;
+  renderStory();
+};
+const renderTabs=()=>{
+  const s=STORIES[stIdx];
+  const list=[['comic','📖 Comic Story',false],['tf','✅ True or False',!!saved.done['st:'+s.num]],['order','🧩 Story Order',!!saved.done['stord:'+s.num]]];
+  $('stTabs').innerHTML=list.map(([id,lbl,dn])=>`<button class="tab${tab===id?' cur':''}${dn?' done':''}" data-t="${id}">${dn?'✓ ':''}${lbl}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{stopPlay();tab=b.dataset.t;if(tab==='order'){orderIdx=0;shuffled=mix([0,1,2,3])}renderTabs();renderBody()});
+};
+const renderStory=()=>{
+  const s=STORIES[stIdx];
+  $('stTitle').textContent=`Story ${s.num} · ${s.title}`;
+  $('stAr').textContent=s.ar;$('stAr').hidden=!saved.arab;
+  renderTabs();renderBody();
+};
+const renderBody=()=>{
+  const s=STORIES[stIdx],c=$('content');
+  if(tab==='comic'){
+    c.innerHTML=`<div class="toolbar"><b style="font-size:15px">Tap any comic panel to listen:</b><button class="big alt" id="playAll">${playingIdx>=0?'⏹ Stop':'▶ Play Whole Story'}</button></div>
+    <div class="comic-grid">${s.panels.map((p,i)=>`<button class="panel-card${playingIdx===i?' speaking':''}" style="background:${p.bg}" data-p="${i}"><span class="pnum">${i+1}</span><div class="p-icons">${p.icons.map(src=>`<img src="${src}" alt="">`).join('')}</div><p>${p.en}</p>${saved.arab?`<small lang="ar">${p.ar}</small>`:''}</button>`).join('')}</div>
+    <div class="host-bar"><img id="hostImg" src="${hostSrc()}" alt=""><button class="big ok" id="toTf" style="margin-inline-start:auto">Next: True or False →</button></div>`;
+    c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{stopPlay();const i=Number(b.dataset.p);talk(s.panels[i].en);say(s.panels[i].en,s.panels[i].ar);playingIdx=i;renderBody()});
+    $('playAll').onclick=()=>{
+      if(playingIdx>=0){stopPlay();if(canTalk)speechSynthesis.cancel();renderBody();return}
+      let delay=0;
+      s.panels.forEach((p,i)=>{
+        const id=setTimeout(()=>{playingIdx=i;say(p.en,p.ar);talk(p.en);renderBody()},delay);
+        playTimers.push(id);
+        delay+=Math.max(2400,p.en.length*80+600);
+      });
+      playTimers.push(setTimeout(()=>{stopPlay();renderBody()},delay));
+    };
+    $('toTf').onclick=()=>{stopPlay();tab='tf';renderTabs();renderBody()};
+  }else if(tab==='tf'){
+    c.innerHTML=`<div class="tf-list">${s.tf.map((item,i)=>{
+      const ans=tfAns[i];
+      return`<div class="tf-row${ans!==undefined?' ok':''}" id="tfr${i}"><div class="tf-text"><button class="spk-mini" data-say="${item.s.replace(/"/g,'&quot;')}" aria-label="Listen">🔊</button><div><b>${i+1}. ${item.s}</b>${saved.arab?`<small lang="ar">${item.ar}</small>`:''}</div></div><div class="tf-btns"><button class="tf-btn t${ans===true?' picked':''}" data-i="${i}" data-v="1" ${ans!==undefined?'disabled':''}>✓ True</button><button class="tf-btn f${ans===false?' picked':''}" data-i="${i}" data-v="0" ${ans!==undefined?'disabled':''}>✗ False</button></div></div>`;
+    }).join('')}</div>
+    <div class="host-bar"><img id="hostImg" src="${hostSrc()}" alt=""><span style="font-size:14px;color:var(--soft);font-weight:700">${Object.keys(tfAns).length>=s.tf.length?'All correct! Now put the story in order!':'Tap True or False for each sentence.'}</span><button class="big alt" id="toOrd" style="margin-inline-start:auto">Story Order →</button></div>`;
+    c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>talk(b.dataset.say));
+    c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+      const i=Number(b.dataset.i),v=b.dataset.v==='1',item=s.tf[i];
+      if(v===item.a){
+        tfAns[i]=v;tune([523,659,784]);
+        if(Object.keys(tfAns).length>=s.tf.length){award('st:'+s.num);score();burst(28);say('Great job! All True/False solved!','ممتاز! أجبت عن جميع الجمل!','yes')}
+        else say('Correct!','إجابة صحيحة!','yes');
+        renderTabs();renderBody();
+      }else{
+        const row=$('tfr'+i);row.classList.add('no');tune([240,185],.11,'sine',.2);say('Not quite! Check the story again.','ليست صحيحة، راجع القصة!','no');
+        setTimeout(()=>row&&row.classList.remove('no'),420);
+      }
+    });
+    $('toOrd').onclick=()=>{tab='order';orderIdx=0;shuffled=mix([0,1,2,3]);renderTabs();renderBody()};
+  }else{
+    c.innerHTML=`<div class="slots-row">${[0,1,2,3].map(k=>k<orderIdx?`<div class="sb-slot filled"><span class="sb-num">${k+1}</span><img src="${s.panels[k].icons[0]}" alt=""><span>${s.panels[k].en}</span></div>`:`<div class="sb-slot"><span class="sb-num">${k+1}</span><span>Tap panel ${k+1}</span></div>`).join('')}</div>
+    <div class="comic-grid">${shuffled.map(pi=>{const p=s.panels[pi],placed=pi<orderIdx;return`<button class="panel-card${placed?' ok':''}" style="background:${p.bg}" data-op="${pi}" ${placed?'disabled':''}><div class="p-icons">${p.icons.map(src=>`<img src="${src}" alt="">`).join('')}</div><p>${p.en}</p>${saved.arab?`<small lang="ar">${p.ar}</small>`:''}</button>`}).join('')}</div>
+    <div class="host-bar"><img id="hostImg" src="${hostSrc()}" alt=""><span style="font-size:14px;font-weight:700;color:var(--soft)">Progress: ${orderIdx} / 4 panels</span>${orderIdx>=4?`<button class="big ok" id="nextStory" style="margin-inline-start:auto">${stIdx<STORIES.length-1?'Next Story →':'All Stories Shelf'}</button>`:''}</div>`;
+    c.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{
+      const pi=Number(b.dataset.op);talk(s.panels[pi].en);
+      if(pi===orderIdx){
+        orderIdx++;tune([420+orderIdx*90],.05);
+        if(orderIdx>=4){award('stord:'+s.num);score();burst(34);tune([523,659,784,1047]);say('Story complete in the right order!','أحسنت! رتّبت القصة بشكل صحيح!','yes')}
+        else say(`Great! Panel ${orderIdx} placed!`,`ممتاز! المشهد ${orderIdx} في مكانه!`,'yes');
+        renderTabs();renderBody();
+      }else{
+        b.classList.add('no');tune([240,185],.11,'sine',.2);say(`Try again! Which panel is number ${orderIdx+1}?`,`حاول مجدداً! أي مشهد هو رقم ${orderIdx+1}؟`,'no');
+        setTimeout(()=>b.classList.remove('no'),400);
+      }
+    });
+    const ns=$('nextStory');if(ns)ns.onclick=()=>stIdx<STORIES.length-1?openStory(stIdx+1):renderShelf();
+  }
+};
+
+$('map').onclick=renderShelf;
+$('hear').innerHTML=PLAY;$('hear').onclick=()=>talk(lastSay||STORIES[stIdx].panels[0].en);
+$('ar').setAttribute('aria-pressed',!!saved.arab);
+$('ar').onclick=()=>{saved.arab=saved.arab?0:1;persist();$('ar').setAttribute('aria-pressed',!!saved.arab);if(!$('app').hidden)renderStory()};
+$('snd').innerHTML=SPK+WAV;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').innerHTML=SPK+(sound?WAV:OFF);if(!sound&&canTalk)speechSynthesis.cancel()};
+
+score();renderShelf();
+}
+</script>
+</body>
+</html>

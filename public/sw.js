@@ -1,4 +1,4 @@
-const CACHE_NAME = 'douloud-v11';
+const CACHE_NAME = 'douloud-v39';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -65,9 +65,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Embedded game HTML pages: network-first so updates show immediately
+  if (
+    url.origin === self.location.origin &&
+    url.pathname.startsWith('/games/') &&
+    url.pathname.endsWith('.html')
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((r) => r || Response.error()))
+    );
+    return;
+  }
+
   // Static assets, 3D icons, and fonts: stale-while-revalidate
   const isCacheableAsset =
-    (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) ||
+    (url.origin === self.location.origin &&
+      (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/games/'))) ||
     url.hostname === 'fonts.googleapis.com' ||
     url.hostname === 'fonts.gstatic.com';
 

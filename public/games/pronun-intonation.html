@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Intonation Melody Rollercoaster — DOULOUD 5AP</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#14343b;
+  --paper:#fffdf6;
+  --coral:#e8452f;
+  --coral-d:#9b2814;
+  --sea:#0f8f96;
+  --sea-d:#095d62;
+  --sun:#ffc21f;
+  --sun-d:#b77d00;
+  --ok:#1f9d5b;
+  --ok-d:#137343;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#7cccf0 0%,#d7f2fb 42%,#ffeab8 80%,#f6c471 100%);
+  color:var(--ink);
+  font:600 16px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:20}
+#hud button{pointer-events:auto}
+#say{
+  flex:1;max-width:620px;background:var(--paper);
+  border-radius:18px 18px 18px 4px;padding:6px 14px;
+  font-weight:800;font-size:15.5px;line-height:1.22;min-height:46px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2.5px solid var(--sun);
+}
+#say span{display:block;font-size:13.5px;font-weight:700;color:#b83b24}
+#say.yes{background:#e3f9ec;border-color:var(--ok)}
+#say.no{background:#ffd9cf;border-color:var(--coral)}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{
+  width:42px;height:42px;min-height:42px;border-radius:50%;
+  background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:18px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2px solid #e4d8b5;
+}
+.ic[aria-pressed=true]{background:var(--sun);border-color:var(--sun-d)}
+#pts{
+  padding:0 13px;border-radius:22px;background:var(--ink);color:#fff;height:42px;
+  display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.22);
+}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+
+#app{position:fixed;inset:0;padding:62px 10px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:2}
+.top-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(255,253,246,.95);border-radius:18px;padding:6px 10px;
+  box-shadow:0 3px 0 rgba(20,52,59,.15);border:2px solid #f0dc9e;flex:none;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.pill{
+  border-radius:999px;padding:4px 14px;min-height:34px;font-weight:800;font-size:14px;
+  background:#e7f4f5;border:2px solid #b9dade;color:var(--ink);
+}
+.pill.cur{background:var(--coral);border-color:var(--coral-d);color:#fff}
+.controls-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+.stage{
+  flex:1;min-height:0;background:var(--paper);
+  border-radius:22px;border:3px solid #f4d88c;box-shadow:0 6px 0 rgba(20,52,59,.18);
+  padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+}
+
+.big{
+  background:var(--coral);color:#fff;font-weight:800;font-size:15.5px;
+  border-radius:999px;padding:7px 18px;box-shadow:0 4px 0 var(--coral-d);
+}
+.big.alt{background:var(--sea);box-shadow:0 4px 0 var(--sea-d)}
+.big.sun{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--sun-d)}
+
+/* Melody Rollercoaster SVG Stage */
+.coaster-box{
+  background:linear-gradient(180deg,#e9f8fd 0%,#fff9e8 100%);
+  border:3px solid #80c2db;border-radius:22px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:6px;align-items:center;
+}
+.coaster-sent{
+  font-size:clamp(18px,2.8vw,25px);font-weight:800;color:var(--ink);
+  text-align:center;line-height:1.2;
+}
+.coaster-svg{width:min(680px,100%);height:96px;overflow:visible}
+.coaster-rule{
+  padding:3px 12px;border-radius:999px;font-size:13px;font-weight:800;
+  background:#fff;border:2px solid #e5d29c;color:#5b4212;
+}
+
+/* Explorer Grid */
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
+.ex-card{
+  background:#fff;border:3px solid #cbe4e7;border-radius:18px;padding:10px;
+  display:flex;align-items:center;gap:10px;text-align:left;
+  box-shadow:0 4px 0 rgba(20,52,59,.1);
+  transition:transform .12s,border-color .15s;
+}
+.ex-card:hover{transform:translateY(-2px)}
+.ex-card.fall{border-color:#f0b6ac}
+.ex-card.exc{border-color:#f2d275}
+.ex-card.cur{
+  background:#fff7d1;border-color:var(--sun-d);
+  box-shadow:0 0 0 3px var(--sun),0 4px 0 rgba(20,52,59,.14);
+}
+.ex-card img{width:46px;height:46px;object-fit:contain;flex:none}
+.ex-body{flex:1;min-width:0}
+.ex-body b{display:block;font-size:15px;line-height:1.15}
+.ex-body small{display:block;font-size:12px;color:#5a7175;line-height:1.2;margin-top:2px}
+.mark-badge{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:19px;font-weight:800;color:#fff;flex:none;background:var(--sea);
+}
+.ex-card.fall .mark-badge{background:var(--coral)}
+.ex-card.exc .mark-badge{background:#d98a00}
+
+/* Pitch Quiz */
+.quiz-box{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:14px;background:linear-gradient(180deg,#fff7df 0%,#e7f7fb 100%);
+  border:3px solid #e6cb7a;border-radius:22px;
+}
+.quiz-head{width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.streak{padding:3px 12px;border-radius:999px;background:#fff0c2;border:2px solid #e6a91b;font-weight:800;font-size:14.5px;color:#7a4b00}
+.q-card{
+  display:flex;align-items:center;gap:14px;background:#fff;
+  padding:12px 20px;border-radius:20px;border:3px solid var(--sea);
+  box-shadow:0 5px 0 rgba(15,143,150,.18);max-width:620px;width:100%;
+}
+.q-card img{width:58px;height:58px;object-fit:contain;flex:none}
+.q-card b{font-size:clamp(19px,3vw,24px);line-height:1.2;flex:1}
+.q-card.no{border-color:var(--coral);animation:wobble .35s ease}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+.pitch-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(620px,100%)}
+.pitch-btn{
+  border-radius:24px;padding:14px 12px;
+  color:#fff;background:var(--sea);border:4px solid #fff;
+  box-shadow:0 7px 0 var(--sea-d);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:transform .12s;
+}
+.pitch-btn.fall{background:var(--coral);box-shadow:0 7px 0 var(--coral-d)}
+.pitch-btn:hover{transform:translateY(-3px)}
+.pitch-btn:active{transform:translateY(2px)}
+.pitch-btn strong{font-size:20px;font-weight:800}
+.pitch-btn span{font-size:13px;opacity:.95}
+.pitch-btn svg{width:90px;height:36px}
+
+.sheet{
+  position:fixed;inset:0;background:rgba(11,74,80,.72);
+  display:grid;place-items:center;padding:16px;z-index:25;
+}
+.card{
+  background:var(--paper);border-radius:28px;padding:22px 26px;
+  width:min(460px,100%);text-align:center;
+  border:5px solid var(--sun);box-shadow:0 10px 0 rgba(20,52,59,.3);
+}
+.card img{width:96px;height:96px;object-fit:contain}
+.card h1{font-family:"Lalezar",sans-serif;font-weight:400;font-size:38px;margin:4px 0;color:var(--sea)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{width:100%;font-size:13.5px;min-height:40px;padding:5px 10px}
+  .ic,#pts{height:36px;min-height:36px}.ic{width:36px;font-size:16px}
+  #app{padding:92px 6px 8px}
+  .pitch-btns,.ex-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts">⭐ <span id="ptsVal">0</span></div>
+    <button class="ic" id="hear" aria-label="Listen again">🔊</button>
+    <button class="ic" id="arBtn" aria-label="Toggle Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="sndBtn" aria-label="Toggle sound" aria-pressed="true">🎵</button>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+
+<div id="app">
+  <div class="top-bar">
+    <div class="tabs">
+      <button type="button" class="pill cur" id="tabExplore">🎢 Melody Explorer (9)</button>
+      <button type="button" class="pill" id="tabQuiz">🚀 Pitch Quiz (8)</button>
+    </div>
+    <div class="controls-r">
+      <button type="button" class="big sun" style="min-height:34px;padding:4px 14px;font-size:13.5px" id="speedBtn">🐇 Normal</button>
+      <button type="button" class="big alt" style="min-height:34px;padding:4px 14px;font-size:13.5px" id="playAllBtn">▶ Play All</button>
+    </div>
+  </div>
+  <main class="stage" id="stage"></main>
+</div>
+
+<div class="sheet" id="winSheet" hidden>
+  <div class="card">
+    <img id="winMascot" src="/assets/mascots/amine-celebrate.png" alt="Celebration">
+    <h1>Melody Master! 🎶</h1>
+    <p id="winMsg" style="font-weight:700;color:#4c666b">You completed all 8 intonation challenges!</p>
+    <button type="button" class="big" id="replayBtn">Play Again ↺</button>
+  </div>
+</div>
+
+<script>
+const ICO = '/assets/icons/';
+const MASCOT = '/assets/mascots/';
+
+const EXAMPLES = [
+  {sentence:'What is your job?', mark:'↘', why:'Wh- question: voice goes down.', ar:'سؤال بـ Wh: الصوت ينخفض', ico:'custom_builder.png'},
+  {sentence:'Is she a doctor?', mark:'↗', why:'Yes / No question: voice goes up.', ar:'سؤال بنعم أو لا: الصوت يرتفع', ico:'custom_doctor.png'},
+  {sentence:'Do you like swimming?', mark:'↗', why:'Yes / No question: up!', ar:'سؤال بنعم أو لا: يرتفع!', ico:'person_swimming.png'},
+  {sentence:'Where is the post office?', mark:'↘', why:'Wh- question: down.', ar:'سؤال بـ Wh: ينخفض', ico:'custom_post_office.png'},
+  {sentence:'What a beautiful park!', mark:'!', why:'Exclamation: strong and happy!', ar:'التعجّب: بقوة وفرح!', ico:'tree.png'},
+  {sentence:'Fantastic!', mark:'!', why:'Exclamation: cheerful energy!', ar:'تعجّب بحماس!', ico:'sparkles.png'},
+  {sentence:'Go straight ahead.', mark:'↘', why:'Instruction: clear and calm.', ar:'أمر: واضح وهادئ', ico:'up_arrow.png'},
+  {sentence:'Are you going to the beach?', mark:'↗', why:'Yes / No question: up!', ar:'سؤال بنعم أو لا: يرتفع!', ico:'beach_with_umbrella.png'},
+  {sentence:'Oh! Really!', mark:'!', why:'Exclamation: big surprise!', ar:'تعجّب ومفاجأة!', ico:'party_popper.png'},
+];
+
+const QUIZ = [
+  {sentence:'What is his job?', answer:'↘', ico:'custom_builder.png'},
+  {sentence:'Is there a café nearby?', answer:'↗', ico:'hot_beverage.png'},
+  {sentence:'Where are you going?', answer:'↘', ico:'bus.png'},
+  {sentence:'Do you like painting?', answer:'↗', ico:'artist_palette.png'},
+  {sentence:'Turn left.', answer:'↘', ico:'left_arrow.png'},
+  {sentence:'Is she a doctor?', answer:'↗', ico:'custom_doctor.png'},
+  {sentence:'Where is the post office?', answer:'↘', ico:'custom_post_office.png'},
+  {sentence:'Do you like swimming?', answer:'↗', ico:'person_swimming.png'},
+];
+
+const params = new URLSearchParams(location.search);
+let state = {
+  who: params.get('who') === '1' ? 1 : 0,
+  mode: 'explore',
+  exIdx: 0,
+  qIdx: 0,
+  qRevealed: false,
+  streak: 0,
+  slow: false,
+  ar: true,
+  snd: true,
+  playingAll: false,
+  stars: 0,
+  mastered: {},
+  lastEn: 'Tap any sentence to ride the Melody Rollercoaster!',
+  lastAr: 'اضغط على أي جملة لترى مسار النغمة وتسمعه!',
+};
+
+try {
+  const s = JSON.parse(localStorage.getItem('douloud_pronun_v1') || '{}');
+  if (s && typeof s === 'object') state.mastered = s;
+  state.stars = Object.keys(state.mastered).length;
+} catch {}
+
+let ac = null, allTimer = null, glideRaf = null;
+const fxCanvas = document.getElementById('fx'), fxc = fxCanvas.getContext('2d');
+let particles = [];
+function resizeFx(){ fxCanvas.width = innerWidth; fxCanvas.height = innerHeight; }
+addEventListener('resize', resizeFx); resizeFx();
+function confetti(x=innerWidth/2,y=innerHeight/2,n=32){
+  const cols=['#ffc21f','#e8452f','#0f8f96','#1f9d5b','#ff70a6','#60a5fa'];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=4+Math.random()*9;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,r:5+Math.random()*5,c:cols[i%cols.length],life:65+Math.random()*25,rot:Math.random()*6});
+  }
+}
+(function tick(){
+  fxc.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  particles = particles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.26;p.rot+=0.15;p.life--;
+    fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.rot);fxc.globalAlpha=Math.max(0,p.life/70);
+    fxc.fillStyle=p.c;fxc.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.7);fxc.restore();
+    return p.life>0;
+  });
+  requestAnimationFrame(tick);
+})();
+
+function ensureAc(){
+  if (!ac) ac = new (window.AudioContext||window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+}
+
+function playMelodyGlide(kind){
+  if (!state.snd) return;
+  try {
+    ensureAc();
+    const o = ac.createOscillator(), g = ac.createGain();
+    const now = ac.currentTime;
+    o.type = 'sine';
+    if (kind === 'rise') {
+      o.frequency.setValueAtTime(290, now);
+      o.frequency.exponentialRampToValueAtTime(620, now + 0.42);
+    } else if (kind === 'fall') {
+      o.frequency.setValueAtTime(560, now);
+      o.frequency.exponentialRampToValueAtTime(260, now + 0.42);
+    } else {
+      o.frequency.setValueAtTime(360, now);
+      o.frequency.exponentialRampToValueAtTime(680, now + 0.22);
+      o.frequency.exponentialRampToValueAtTime(480, now + 0.42);
+    }
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.5);
+  } catch {}
+}
+
+function tone(freq,dur=0.14,type='triangle',vol=0.13){
+  if(!state.snd)return;
+  try{
+    ensureAc();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+  }catch{}
+}
+const sfxOk=()=>{tone(660,.11);setTimeout(()=>tone(990,.2,'sine'),95);};
+const sfxNo=()=>tone(185,.24,'square',0.08);
+const sfxTap=()=>tone(520,.07,'triangle',0.09);
+const sfxWin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',0.16),i*105));
+
+function speakText(text){
+  if(!state.snd)return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='en-GB'; u.rate=state.slow?0.62:0.86; u.pitch = state.who===1 ? 1.15 : 1.0;
+    speechSynthesis.speak(u);
+  }catch{}
+}
+
+function setSay(en,ar,cls=''){
+  state.lastEn=en; state.lastAr=ar||'';
+  const el=document.getElementById('say');
+  el.className=cls;
+  el.innerHTML = en + (state.ar && ar ? `<span lang="ar">${ar}</span>` : '');
+}
+
+function markMastered(key){
+  if(state.mastered[key])return;
+  state.mastered[key]=true;
+  state.stars=Object.keys(state.mastered).length;
+  document.getElementById('ptsVal').textContent=state.stars;
+  try{localStorage.setItem('douloud_pronun_v1',JSON.stringify(state.mastered));}catch{}
+  try{window.parent.postMessage({type:'douloud-pronun-progress',key},window.location.origin);}catch{}
+}
+
+function animateGlider(kind){
+  cancelAnimationFrame(glideRaf);
+  const path = document.getElementById('coasterPath');
+  const glider = document.getElementById('glider');
+  if(!path || !glider)return;
+  const len = path.getTotalLength();
+  const start = performance.now();
+  const dur = state.slow ? 1350 : 950;
+  function step(now){
+    const t = Math.min(1, (now - start) / dur);
+    const pt = path.getPointAtLength(len * t);
+    glider.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+    if(t < 1) glideRaf = requestAnimationFrame(step);
+  }
+  glideRaf = requestAnimationFrame(step);
+  if(kind) playMelodyGlide(kind);
+}
+
+function coasterSvg(mark){
+  const kind = mark === '↗' ? 'rise' : mark === '↘' ? 'fall' : 'exc';
+  const col = kind==='rise' ? '#0f8f96' : kind==='fall' ? '#e8452f' : '#d98a00';
+  const d = kind==='rise'
+    ? 'M 26 76 C 170 76, 360 58, 574 16'
+    : kind==='fall'
+      ? 'M 26 20 C 190 20, 380 42, 574 78'
+      : 'M 26 72 Q 160 12, 300 48 T 574 20';
+  const startPt = kind==='rise' ? '26,76' : kind==='fall' ? '26,20' : '26,72';
+  const host = state.who===1 ? 'lina' : 'amine';
+  return `<svg class="coaster-svg" viewBox="0 0 600 96" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="rgba(20,52,59,.14)" stroke-width="14" stroke-linecap="round"/>
+    <path id="coasterPath" d="${d}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 8"/>
+    <g id="glider" transform="translate(${startPt})">
+      <circle r="22" fill="#fff" stroke="${col}" stroke-width="4"/>
+      <image href="${MASCOT}${host}-idle.png" x="-17" y="-17" width="34" height="34"/>
+    </g>
+  </svg>`;
+}
+
+function stopPlayAll(){
+  clearTimeout(allTimer);
+  state.playingAll = false;
+  document.getElementById('playAllBtn').textContent = '▶ Play All';
+}
+
+function playAll(){
+  if(state.playingAll){ stopPlayAll(); return; }
+  state.mode = 'explore';
+  state.playingAll = true;
+  document.getElementById('playAllBtn').textContent = '■ Stop';
+  let i = 0;
+  function next(){
+    if(!state.playingAll || i >= EXAMPLES.length){ stopPlayAll(); return; }
+    state.exIdx = i++;
+    const ex = EXAMPLES[state.exIdx];
+    render();
+    setSay(`${ex.mark} ${ex.sentence}`, ex.ar);
+    speakText(ex.sentence);
+    animateGlider(ex.mark==='↗'?'rise':ex.mark==='↘'?'fall':'exc');
+    allTimer = setTimeout(next, state.slow ? 3000 : 2300);
+  }
+  next();
+}
+
+function answerQuiz(mark){
+  if(state.qRevealed)return;
+  const q = QUIZ[state.qIdx];
+  const card = document.getElementById('qCard');
+  if(mark === q.answer){
+    state.qRevealed = true;
+    state.streak++;
+    markMastered(`into:${state.qIdx}`);
+    sfxOk(); confetti();
+    animateGlider(mark==='↗'?'rise':'fall');
+    setSay(`Yes! "${q.sentence}" goes ${mark==='↗'?'UP ↗':'DOWN ↘'}!`, `أحسنت! النغمة ${mark==='↗'?'ترتفع ↗':'تنخفض ↘'}`, 'yes');
+    render();
+    setTimeout(()=>{
+      if(state.qIdx + 1 >= QUIZ.length){
+        sfxWin(); confetti(innerWidth/2, innerHeight/2, 50);
+        document.getElementById('winMascot').src = `${MASCOT}${state.who===1?'lina':'amine'}-celebrate.png`;
+        document.getElementById('winSheet').hidden = false;
+      } else {
+        state.qIdx++;
+        state.qRevealed = false;
+        render();
+        speakText(QUIZ[state.qIdx].sentence);
+      }
+    }, 1500);
+  } else {
+    state.streak = 0;
+    sfxNo();
+    if(card){ card.classList.remove('no'); void card.offsetWidth; card.classList.add('no'); }
+    setSay('Listen to the end of the sentence — up or down?', 'استمع إلى نهاية الجملة: هل يرتفع الصوت أم ينخفض؟', 'no');
+    speakText(q.sentence);
+  }
+}
+
+function render(){
+  document.getElementById('ptsVal').textContent = state.stars;
+  document.getElementById('tabExplore').classList.toggle('cur', state.mode==='explore');
+  document.getElementById('tabQuiz').classList.toggle('cur', state.mode==='quiz');
+  document.getElementById('speedBtn').textContent = state.slow ? '🐢 Slow' : '🐇 Normal';
+  const stage = document.getElementById('stage');
+
+  if(state.mode === 'explore'){
+    const ex = EXAMPLES[state.exIdx];
+    stage.innerHTML = `
+      <div class="coaster-box">
+        <div class="coaster-sent">${ex.mark} ${ex.sentence}</div>
+        ${coasterSvg(ex.mark)}
+        <div class="coaster-rule">${ex.why}${state.ar ? ` · <span lang="ar">${ex.ar}</span>` : ''}</div>
+      </div>
+      <div class="ex-grid">
+        ${EXAMPLES.map((item,i)=>`
+          <button type="button" class="ex-card ${item.mark==='↗'?'rise':item.mark==='↘'?'fall':'exc'}${i===state.exIdx?' cur':''}" data-ex="${i}">
+            <img src="${ICO}${item.ico}" alt="">
+            <div class="ex-body">
+              <b>${item.sentence}</b>
+              <small>${item.why}</small>
+            </div>
+            <span class="mark-badge">${item.mark}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    stage.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{
+      stopPlayAll();
+      state.exIdx = Number(b.dataset.ex);
+      const item = EXAMPLES[state.exIdx];
+      setSay(`${item.mark} ${item.sentence}`, item.ar);
+      render();
+      speakText(item.sentence);
+      animateGlider(item.mark==='↗'?'rise':item.mark==='↘'?'fall':'exc');
+    });
+  } else {
+    const q = QUIZ[state.qIdx];
+    stage.innerHTML = `
+      <div class="quiz-box">
+        <div class="quiz-head">
+          <b style="font-size:18px;color:var(--sea-d)">🚀 Pitch Quiz · Sentence ${state.qIdx+1} / ${QUIZ.length}</b>
+          <span class="streak">🔥 Streak: ${state.streak}</span>
+        </div>
+        ${state.qRevealed ? coasterSvg(q.answer) : ''}
+        <div class="q-card" id="qCard">
+          <img src="${ICO}${q.ico}" alt="">
+          <b>${q.sentence}</b>
+          <button type="button" class="big alt" id="qPlay" style="padding:6px 14px">🔊</button>
+        </div>
+        <div class="pitch-btns">
+          <button type="button" class="pitch-btn" id="btnUp">
+            <svg viewBox="0 0 90 36"><path d="M8 28 C 36 28, 56 18, 80 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M68 5 L82 5 L77 18" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>↗ Rising Rocket</strong>
+            <span>Yes / No question (Up!)</span>
+          </button>
+          <button type="button" class="pitch-btn fall" id="btnDown">
+            <svg viewBox="0 0 90 36"><path d="M8 8 C 36 8, 56 18, 80 30" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M68 31 L82 31 L77 18" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>↘ Falling Slide</strong>
+            <span>Wh- question or Command</span>
+          </button>
+        </div>
+      </div>
+    `;
+    document.getElementById('qPlay').onclick = ()=>{ sfxTap(); speakText(q.sentence); };
+    document.getElementById('btnUp').onclick = ()=>answerQuiz('↗');
+    document.getElementById('btnDown').onclick = ()=>answerQuiz('↘');
+  }
+}
+
+document.getElementById('tabExplore').onclick = ()=>{ stopPlayAll(); sfxTap(); state.mode='explore'; render(); };
+document.getElementById('tabQuiz').onclick = ()=>{
+  stopPlayAll(); sfxTap(); state.mode='quiz'; state.qIdx=0; state.qRevealed=false; state.streak=0;
+  document.getElementById('winSheet').hidden = true;
+  setSay('Does the voice go UP ↗ or DOWN ↘?', 'هل يرتفع الصوت ↗ أم ينخفض ↘؟');
+  render(); speakText(QUIZ[0].sentence);
+};
+document.getElementById('speedBtn').onclick = ()=>{ state.slow=!state.slow; sfxTap(); render(); };
+document.getElementById('playAllBtn').onclick = playAll;
+document.getElementById('replayBtn').onclick = ()=>{
+  sfxTap(); state.qIdx=0; state.qRevealed=false; state.streak=0;
+  document.getElementById('winSheet').hidden = true; render(); speakText(QUIZ[0].sentence);
+};
+document.getElementById('hear').onclick = ()=>{
+  sfxTap();
+  const s = state.mode==='explore' ? EXAMPLES[state.exIdx].sentence : QUIZ[state.qIdx].sentence;
+  speakText(s);
+};
+document.getElementById('arBtn').onclick = (e)=>{ state.ar=!state.ar; e.currentTarget.setAttribute('aria-pressed',state.ar); sfxTap(); setSay(state.lastEn,state.lastAr); render(); };
+document.getElementById('sndBtn').onclick = (e)=>{ state.snd=!state.snd; e.currentTarget.setAttribute('aria-pressed',state.snd); if(!state.snd) try{speechSynthesis.cancel();}catch{} sfxTap(); };
+
+window.addEventListener('message', (e)=>{
+  if(e.origin!==window.location.origin)return;
+  if(e.data && e.data.type==='douloud-companion'){
+    state.who = e.data.who===1 ? 1 : 0;
+    render();
+  }
+});
+
+setSay(state.lastEn, state.lastAr);
+render();
+</script>
+</body>
+</html>

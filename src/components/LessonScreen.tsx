@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LESSON_INTROS, LESSON_TAB_INTROS, SpeakerId } from '../data/activityIntros';
 import { LEVELS, VocabItem, shuffle } from '../data/curriculum';
 import { LESSONS_5AP } from '../data/workbook5ap';
+import { useCompanion } from '../utils/companion';
 import { sfx, speak, stopSpeaking } from '../utils/audio';
 import { MascotMood } from './CharacterMascot';
 import { EmojiArtwork, SpeakerIcon } from './FairSprites';
@@ -13,7 +14,7 @@ interface LessonScreenProps {
   onOpenPractice: () => void;
 }
 
-type LessonTab = 'words' | 'sentences' | 'dialogue' | 'grammar';
+type LessonTab = 'words' | 'sentences' | 'dialogue' | 'grammar' | 'museum' | 'dress';
 
 export const LessonScreen: React.FC<LessonScreenProps> = ({
   levelIndex,
@@ -25,16 +26,21 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
   const level = LEVELS[levelIndex] || LEVELS[0];
   const introPair = LESSON_INTROS[levelIndex] || LESSON_INTROS[0];
 
+  const [companion] = useCompanion();
   const [tab, setTab] = useState<LessonTab>('words');
+  const [museumFullscreen, setMuseumFullscreen] = useState(false);
+  const [dressFullscreen, setDressFullscreen] = useState(false);
+  const [museumSeedWho, setMuseumSeedWho] = useState<number>(() => (companion === 'boy' ? 0 : 1));
+  const museumIframeRef = useRef<HTMLIFrameElement | null>(null);
   const [seenSet, setSeenSet] = useState<Set<string>>(() => new Set());
   const [litKey, setLitKey] = useState<string | null>(null);
   const [activeLineIdx, setActiveLineIdx] = useState<number | null>(null);
-  const [activeSpeaker, setActiveSpeaker] = useState<SpeakerId>(introPair.defaultSpeaker);
+  const [activeSpeaker, setActiveSpeaker] = useState<SpeakerId>(companion);
   const [guideLine, setGuideLine] = useState<{ en: string; ar: string }>({
-    en: introPair[introPair.defaultSpeaker].en,
-    ar: introPair[introPair.defaultSpeaker].ar,
+    en: introPair[companion].en,
+    ar: introPair[companion].ar,
   });
-  const [mascotMood, setMascotMood] = useState<MascotMood>(introPair[introPair.defaultSpeaker].mood);
+  const [mascotMood, setMascotMood] = useState<MascotMood>(introPair[companion].mood);
   const [tapSeq, setTapSeq] = useState(0);
   const timersRef = useRef<number[]>([]);
 
@@ -52,18 +58,19 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
     clearTimers();
     stopSpeaking();
     const pair = LESSON_INTROS[levelIndex] || LESSON_INTROS[0];
-    const def = pair.defaultSpeaker;
-    const line = pair[def];
+    const line = pair[companion];
     setTab('words');
+    setMuseumFullscreen(false);
+    setDressFullscreen(false);
     setSeenSet(new Set());
     setLitKey(null);
     setActiveLineIdx(null);
-    setActiveSpeaker(def);
+    setActiveSpeaker(companion);
     setGuideLine({ en: line.en, ar: line.ar });
     setMascotMood(line.mood);
     setTapSeq((n) => n + 1);
     const introId = window.setTimeout(() => {
-      speak(line.en, 0.86, def);
+      speak(line.en, 0.86, companion);
     }, 150);
     const settleId = window.setTimeout(() => setMascotMood('idle'), 3600);
     timersRef.current.push(introId, settleId);
@@ -71,6 +78,7 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
       clearTimers();
       stopSpeaking();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [levelIndex]);
 
   const presentSpeaker = (who: SpeakerId) => {
@@ -99,6 +107,33 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
     timersRef.current.push(t1, t2);
   };
 
+  const openMuseum = () => {
+    clearTimers();
+    stopSpeaking();
+    sfx.tap();
+    setMuseumSeedWho(companion === 'boy' ? 0 : 1);
+    setTab('museum');
+    setMuseumFullscreen(false);
+    setDressFullscreen(false);
+  };
+
+  const openDressUp = () => {
+    clearTimers();
+    stopSpeaking();
+    sfx.tap();
+    setTab('dress');
+    setMuseumFullscreen(false);
+    setDressFullscreen(false);
+  };
+
+  useEffect(() => {
+    if (tab !== 'museum') return;
+    museumIframeRef.current?.contentWindow?.postMessage(
+      { type: 'douloud-companion', who: companion === 'boy' ? 0 : 1 },
+      window.location.origin
+    );
+  }, [companion, tab]);
+
   const handlePlayDialogue = () => {
     if (!wbLesson) return;
     clearTimers();
@@ -125,8 +160,15 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
   return (
     <section className="scr lesson5-scr" aria-label="Lesson">
       <div className="lesson5-head">
-        <h1 className="sign top" style={{ fontSize: 'clamp(19px, 2.7vw, 27px)', padding: '2px 18px' }}>
-          {wbLesson ? `${wbLesson.icon} Lesson ${wbLesson.num} · ${wbLesson.title}` : level.name}
+        <h1 className="sign top" style={{ fontSize: 'clamp(19px, 2.7vw, 27px)', padding: '2px 18px', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          {wbLesson ? (
+            <>
+              <EmojiArtwork emojis={wbLesson.icon} size={28} />
+              <span>Lesson {wbLesson.num} · {wbLesson.title}</span>
+            </>
+          ) : (
+            level.name
+          )}
         </h1>
         <p className="fair-caption ar" style={{ margin: 0, fontSize: 13.5, padding: '2px 12px' }}>
           {wbLesson ? `${wbLesson.ar} · ${wbLesson.seqMeta}` : level.ar}
@@ -138,12 +180,18 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
           <div className="lesson5-tabs" role="tablist" aria-label="Lesson sections">
             {(
               [
-                ['words', '1. Words'],
-                ['sentences', '2. Key Sentences'],
-                ['dialogue', '3. Dialogue'],
-                ['grammar', '4. Grammar'],
-              ] as Array<[LessonTab, string]>
-            ).map(([id, label]) => (
+                ['words', '1. Words', 'badge_vocabulary'],
+                ['sentences', '2. Key Sentences', 'badge_reading_corner'],
+                ['dialogue', '3. Dialogue', 'badge_dialogue'],
+                ['grammar', '4. Grammar', 'badge_grammar'],
+                ...(wbLesson.num === 1
+                  ? ([
+                      ['museum', '5. 3D Museum', 'badge_daily_mission'],
+                      ['dress', '6. Dress Up', 'badge_word_games'],
+                    ] as Array<[LessonTab, string, string]>)
+                  : []),
+              ] as Array<[LessonTab, string, string]>
+            ).map(([id, label, badge]) => (
               <button
                 key={id}
                 type="button"
@@ -151,28 +199,39 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
                 aria-selected={tab === id}
                 className={`lesson5-tab${tab === id ? ' cur' : ''}`}
                 onClick={() => {
+                  if (id === 'museum') {
+                    openMuseum();
+                    return;
+                  }
+                  if (id === 'dress') {
+                    openDressUp();
+                    return;
+                  }
                   clearTimers();
                   stopSpeaking();
                   sfx.tap();
                   setTab(id);
+                  setMuseumFullscreen(false);
+                  setDressFullscreen(false);
                   const tabIntro = LESSON_TAB_INTROS[id];
-                  setActiveSpeaker(tabIntro.speaker);
+                  setActiveSpeaker(companion);
                   setGuideLine({ en: tabIntro.en, ar: tabIntro.ar });
                   setMascotMood(tabIntro.mood);
                   setTapSeq((n) => n + 1);
                   const tid = window.setTimeout(() => {
-                    speak(tabIntro.en, 0.86, tabIntro.speaker);
+                    speak(tabIntro.en, 0.86, companion);
                   }, 100);
                   timersRef.current.push(tid);
                 }}
               >
-                {label}
+                <img src={`/assets/icons/${badge}.png?v=5`} alt="" className="tab-badge-ico" draggable={false} />
+                <span>{label}</span>
               </button>
             ))}
           </div>
         )}
 
-        <div className="lesson5-body">
+        <div className={`lesson5-body${(tab === 'museum' || tab === 'dress') && wbLesson?.num === 1 ? ' museum-active' : ''}`}>
           {!wbLesson ? (
             <div className="lgrid">
               {challengeCards.map((card, k) => {
@@ -194,6 +253,34 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
             </div>
           ) : tab === 'words' ? (
             <div className="lesson5-words-wrap">
+              {wbLesson.num === 1 && (
+                <div className="lesson1-hero-banner">
+                  <img
+                    src="/assets/banners/lesson1-jobs-banner.jpg"
+                    alt="Lesson 1 · Jobs and Occupations"
+                  />
+                  <div className="lesson1-hero-actions">
+                    <button
+                      type="button"
+                      className="lesson1-museum-launch"
+                      onClick={openMuseum}
+                    >
+                      <span aria-hidden="true">🏛️</span>
+                      <span>Enter 3D Museum</span>
+                      <small className="ar">متحف المهن</small>
+                    </button>
+                    <button
+                      type="button"
+                      className="lesson1-museum-launch lesson1-dress-launch"
+                      onClick={openDressUp}
+                    >
+                      <span aria-hidden="true">👔</span>
+                      <span>Dress Up</span>
+                      <small className="ar">غرفة الملابس</small>
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="lesson5-vocab-grid">
                 {wbLesson.words.map((item, k) => {
                   const key = `m-${k}`;
@@ -205,7 +292,7 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
                       onClick={() => handleTapWord(key, item.w)}
                     >
                       <span className="lesson5-vico" aria-hidden="true">
-                        {item.icon || '✨'}
+                        <EmojiArtwork word={item.w} emojis={item.icon || '✨'} size={38} />
                       </span>
                       <span className="lesson5-vtxt">
                         <b>{item.w}</b>
@@ -230,7 +317,7 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
                           onClick={() => handleTapWord(key, item.w)}
                         >
                           <span className="lesson5-vico" aria-hidden="true">
-                            {item.icon || '📌'}
+                            <EmojiArtwork word={item.w} emojis={item.icon || '📌'} size={38} />
                           </span>
                           <span className="lesson5-vtxt">
                             <b>{item.w}</b>
@@ -285,12 +372,61 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
                     }}
                   >
                     <span className="lesson5-dial-sp">
-                      {line.icon} {line.speaker}:
+                      <EmojiArtwork emojis={line.icon} size={22} /> {line.speaker}:
                     </span>
                     <span className="lesson5-dial-tx">{line.text}</span>
                   </button>
                 ))}
               </div>
+            </div>
+          ) : tab === 'museum' && wbLesson.num === 1 ? (
+            <div className={`museum-embed-shell${museumFullscreen ? ' fullscreen' : ''}`}>
+              <div className="museum-embed-bar">
+                <span className="museum-embed-title">
+                  🏛️ Museum of Jobs · <span className="ar">متحف المهن والوظائف</span>
+                </span>
+                <button
+                  type="button"
+                  className="museum-fs-btn"
+                  onClick={() => {
+                    sfx.tap();
+                    setMuseumFullscreen((prev) => !prev);
+                  }}
+                >
+                  {museumFullscreen ? '← Back to Lesson 1' : '⛶ Fullscreen'}
+                </button>
+              </div>
+              <iframe
+                ref={museumIframeRef}
+                src={`/games/museum-of-jobs.html?who=${museumSeedWho}&v=4`}
+                title="Museum of Jobs 3D Platform"
+                className="museum-embed-frame"
+                allow="autoplay; fullscreen"
+              />
+            </div>
+          ) : tab === 'dress' && wbLesson.num === 1 ? (
+            <div className={`museum-embed-shell${dressFullscreen ? ' fullscreen' : ''}`}>
+              <div className="museum-embed-bar">
+                <span className="museum-embed-title">
+                  👔 Dressing Room · <span className="ar">غرفة الملابس</span>
+                </span>
+                <button
+                  type="button"
+                  className="museum-fs-btn"
+                  onClick={() => {
+                    sfx.tap();
+                    setDressFullscreen((prev) => !prev);
+                  }}
+                >
+                  {dressFullscreen ? '← Back to Lesson 1' : '⛶ Fullscreen'}
+                </button>
+              </div>
+              <iframe
+                src="/games/dress-up-jobs.html?v=1"
+                title="Dressing Room Jobs 3D Game"
+                className="museum-embed-frame"
+                allow="autoplay; fullscreen"
+              />
             </div>
           ) : (
             <div className="lesson5-grammar-grid">
@@ -325,12 +461,14 @@ export const LessonScreen: React.FC<LessonScreenProps> = ({
           />
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', flex: 'none' }}>
-            <button className="go" type="button" onClick={onStartQuiz}>
-              Let&apos;s play!
+            <button className="go btn-with-badge" type="button" onClick={onStartQuiz}>
+              <img src="/assets/icons/badge_quiz_time.png?v=5" alt="" className="tab-badge-ico" draggable={false} />
+              <span>Let&apos;s play!</span>
             </button>
             {isWorkbookLesson && (
-              <button className="go alt" type="button" onClick={onOpenPractice}>
-                Practice!
+              <button className="go alt btn-with-badge" type="button" onClick={onOpenPractice}>
+                <img src="/assets/icons/badge_homework.png?v=5" alt="" className="tab-badge-ico" draggable={false} />
+                <span>Practice!</span>
               </button>
             )}
           </div>

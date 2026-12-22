@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>9 Picture Scenes — Describe a Situation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--sea:#0f8f96;--sun:#ffc21f;--soft:#4c666b;--ok:#1f9d5b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#4db8df 0%,#a6e2f5 48%,#dff5ef 100%);color:var(--ink);font:600 16px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+.big{background:var(--coral);color:#fff;font-weight:800;font-size:16.5px;line-height:1.1;border-radius:999px;padding:8px 20px;box-shadow:0 4px 0 #97250f}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #97250f}
+.big.alt{background:var(--sea);box-shadow:0 4px 0 #0a5b60}
+.big.ok{background:var(--ok);box-shadow:0 4px 0 #137343}
+.big:disabled{opacity:.48;cursor:not-allowed}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:10}
+#hud button{pointer-events:auto}
+#say{flex:1;max-width:600px;background:var(--paper);border-radius:18px 18px 18px 4px;padding:6px 14px;font-weight:800;font-size:16.5px;line-height:1.22;min-height:46px;box-shadow:0 4px 0 rgba(20,52,59,.18);border:2.5px solid var(--sun)}
+#say span{display:block;font-size:14px;font-weight:600;color:#b83b24}
+#say.yes{background:#fff3b8;border-color:var(--ok)}
+#say.no{background:#ffd9cf;border-color:var(--coral)}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{width:42px;height:42px;min-height:42px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(20,52,59,.18)}
+.ic[aria-pressed=true]{background:var(--sun)}
+.ic svg{width:22px;height:22px}
+#pts{padding:0 12px;border-radius:22px;background:var(--ink);color:#fff;height:42px;display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#pts svg{width:19px;height:19px}
+
+#app{position:fixed;inset:0;padding:62px 10px 10px;display:flex;flex-direction:column;gap:8px;overflow:auto;z-index:2}
+.scene-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,253,246,.95);border-radius:18px;padding:6px 12px;box-shadow:0 3px 0 rgba(20,52,59,.16)}
+.scene-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.scene-title small{color:#b83b24;font-weight:700;font-size:14.5px}
+.nav-mini{width:32px;min-height:32px;height:32px;border-radius:50%;background:#e6f3f2;font-weight:800;display:grid;place-items:center}
+.nav-mini:hover{background:var(--sun)}
+.step-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.stab{border-radius:999px;padding:4px 12px;min-height:34px;font-weight:800;font-size:14px;background:#e6f3f2;border:2px solid #c3dcda}
+.stab.cur{background:var(--sea);border-color:#0a5b60;color:#fff}
+.stab.done{background:#dcf7e6;border-color:var(--ok);color:#125934}
+.stab.cur.done{background:var(--ok);color:#fff}
+
+.main-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,1.05fr) minmax(300px,1fr);gap:10px;align-items:stretch}
+.diorama-card{background:var(--paper);border-radius:22px;border:3px solid #f4d88c;box-shadow:0 6px 0 rgba(20,52,59,.18);overflow:hidden;display:flex;flex-direction:column}
+.diorama-svg{width:100%;flex:1;min-height:200px;display:block}
+.hotspot{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .16s ease}
+.hotspot:hover{transform:scale(1.1)}
+.hotspot-lbl{font-family:"Baloo Bhaijaan 2",sans-serif;font-weight:800;font-size:13px;fill:#14343b;text-anchor:middle}
+.kw-strip{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;background:#fff8e3;border-top:2px solid #f0dc9e;align-items:center}
+.kw-btn{min-height:30px;border-radius:999px;padding:2px 10px;background:#fff;border:2px solid #e2c97d;font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+.kw-btn:hover{background:#ffebb0}
+.kw-btn small{color:#b83b24;font-weight:700}
+
+.work-card{background:var(--paper);border-radius:22px;border:3px solid #bfe0de;box-shadow:0 6px 0 rgba(20,52,59,.18);padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.q-box{background:#f4faf9;border:2px solid #cfe6e4;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.q-box.done{background:#eafaf0;border-color:#78cf95}
+.q-top{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.spk-mini{width:30px;min-height:30px;height:30px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;flex:none;font-size:14px}
+.q-ar{font-size:13.5px;color:#b83b24;font-weight:700;margin-inline-start:38px}
+.q-opts{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:38px}
+.opt{min-height:36px;border-radius:12px;padding:4px 12px;background:#fff;border:2.5px solid #cbdcd9;font-size:14px;font-weight:700;transition:transform .12s ease}
+.opt:hover:not(:disabled){border-color:var(--sea);background:#eefaf9}
+.opt.ok{background:#d4f7e0;border-color:var(--ok);color:#105931}
+.opt.no{background:#ffd6cd;border-color:var(--coral);animation:wobble .35s ease}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.wo-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wo-zone{min-height:66px;border-radius:16px;border:3px dashed #8a5228;background:#fff9eb;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.wo-zone.ok{border-style:solid;border-color:var(--ok);background:#e3f9ec}
+.wo-zone.no{border-color:var(--coral);animation:wobble .35s ease}
+.wo-bank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px;background:#f3e2c3;border-radius:16px;border:2.5px solid #c99a59}
+.tok{min-height:38px;border-radius:12px;padding:4px 12px;font-weight:800;font-size:15px;border:2.5px solid #d49000;background:linear-gradient(180deg,#ffe588,#ffc21f);box-shadow:0 3px 0 #a36a00}
+.tok.placed{background:#fff;border-color:var(--sea);box-shadow:0 3px 0 #0a5b60}
+.tok.used{opacity:.25;pointer-events:none}
+.tok.hint{outline:3.5px solid var(--coral);animation:pulse .7s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.row-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+
+.write-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wc-pill{padding:3px 11px;border-radius:999px;background:#e6f3f2;font-size:13px;font-weight:800}
+.wc-pill.ok{background:#d4f7e0;color:#125934}
+.starter-row{display:flex;flex-wrap:wrap;gap:5px}
+.starter{min-height:30px;padding:2px 9px;border-radius:999px;background:#fff4d4;border:2px solid #e5c368;font-size:12.5px;font-weight:700}
+.starter:hover{background:#ffe391}
+#descInput{width:100%;min-height:92px;border-radius:16px;border:3px solid #b8d8d6;padding:10px 12px;font:600 15.5px/1.4 "Baloo Bhaijaan 2",sans-serif;resize:vertical;color:var(--ink);user-select:text;-webkit-user-select:text}
+.model-box{background:#fff8df;border:3px solid var(--sun);border-radius:16px;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.4}
+.model-box small{display:block;color:#b83b24;margin-top:4px;font-size:14px}
+
+.host-bar{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+#hostImg{width:46px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(20,52,59,.25));flex:none}
+.host-tip{font-size:13.5px;font-weight:700;color:var(--soft)}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.sheet{position:fixed;inset:0;background:rgba(11,74,80,.72);display:grid;place-items:center;padding:14px;overflow:auto;z-index:25}
+.card{background:var(--paper);border-radius:28px;padding:18px clamp(14px,3vw,28px) 22px;width:min(880px,100%);text-align:center;box-shadow:0 10px 0 rgba(20,52,59,.3);border:5px solid var(--sun)}
+.card h1{font-family:"Lalezar","Baloo Bhaijaan 2",sans-serif;font-weight:400;margin:0;font-size:clamp(30px,5vw,46px);color:var(--sea);line-height:1.05}
+.card h1 span{font-size:.66em;color:var(--coral)}
+.card p{margin:4px 0 12px;color:var(--soft)}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gbtn{background:#eef6f5;border:3px solid #bed9d7;border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:15px}
+.gbtn:hover{background:#ffe9a6;border-color:var(--sun)}
+.gbtn img{width:54px;height:54px;object-fit:contain}
+.gbtn small{color:#b83b24;font-size:13px;font-weight:700}
+.stars{display:flex;justify-content:center;gap:2px}.stars svg{width:20px;height:20px}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:760px){
+  .main-grid{grid-template-columns:1fr;overflow:visible}
+  .diorama-svg{min-height:190px;max-height:240px}
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{width:100%;font-size:14.5px;min-height:42px;padding:5px 10px}
+  .ic,#pts{height:38px;min-height:38px}.ic{width:38px;font-size:18px}
+  #app{padding:96px 6px 12px}
+  .q-opts,.q-ar{margin-inline-start:0}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts"></div>
+    <button class="ic" id="hear" aria-label="Listen again"></button>
+    <button class="ic" id="ar" aria-label="Show Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ic" id="map" aria-label="Choose a scene" title="Choose a scene">
+      <svg viewBox="0 0 26 26"><path d="M13 24S4 15 4 9.5a9 9 0 0 1 18 0C22 15 13 24 13 24z" fill="#e8452f"/><circle cx="13" cy="9.5" r="3.6" fill="#fff"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="app" hidden>
+  <div class="scene-head">
+    <div class="scene-title">
+      <button class="nav-mini" id="prevScene" aria-label="Previous scene">◀</button>
+      <span id="scTitle">Scene 1 · At the Garage</span>
+      <small id="scAr" lang="ar"></small>
+      <button class="nav-mini" id="nextScene" aria-label="Next scene">▶</button>
+    </div>
+    <div class="step-tabs" id="stepTabs"></div>
+  </div>
+  <div class="main-grid">
+    <section class="diorama-card">
+      <svg id="diorama" class="diorama-svg" viewBox="0 0 560 320" aria-label="Interactive picture scene"></svg>
+      <div class="kw-strip" id="kwStrip"></div>
+    </section>
+    <section class="work-card" id="workCard"></section>
+  </div>
+</main>
+
+<section class="sheet" id="gallerySheet">
+  <div class="card">
+    <h1>9 Picture Scenes <span lang="ar">9 مشاهد مصوّرة</span></h1>
+    <p>Explore each illustrated scene, tap objects to listen, answer questions, build sentences, and describe it!<span lang="ar">استكشف كل مشهد مصوّر، المس العناصر للاستماع، أجب عن الأسئلة، رتّب الجمل وصف الصورة!</span></p>
+    <div class="gallery" id="gallery"></div>
+  </div>
+</section>
+
+<svg id="fx" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KW_AR={
+  mechanic:'ميكانيكي',garage:'مرآب',car:'سيارة',fix:'يصلح',tools:'أدوات',uniform:'زي رسمي',
+  doctor:'طبيب',hospital:'مستشفى',sick:'مريض',help:'يساعد',kind:'لطيف',
+  park:'حديقة',painting:'الرسم','riding a bike':'ركوب الدراجة','playing football':'كرة القدم',Saturday:'السبت',
+  bank:'بنك',mosque:'مسجد',school:'مدرسة','café':'مقهى',between:'بين',opposite:'مقابل',
+  'Excuse me':'عذراً','the way':'الطريق','post office':'مكتب البريد','traffic lights':'إشارات المرور','pedestrian crossing':'ممر الراجلين',corner:'الزاوية',
+  summer:'الصيف',hot:'حار',beach:'شاطئ',swimming:'السباحة',fishing:'الصيد','taking photos':'التقاط الصور',
+  autumn:'الخريف',fresh:'منعش',desert:'صحراء',sand:'رمل',dunes:'كثبان',camel:'جمل',sunset:'غروب الشمس',
+  'train station':'محطة القطار',train:'قطار',tickets:'تذاكر',luggage:'أمتعة',travelling:'السفر',Oran:'وهران',
+  winter:'الشتاء',cold:'بارد',snow:'ثلج',skiing:'التزلج',snowman:'رجل ثلج',cousins:'أبناء العم'
+};
+const SCENES=[
+  {num:1,title:'At the Garage',ar:'في المرآب',thumb:'/assets/icons/custom_mechanic.png',
+   sky:'#8ad3ef',ground:'#cbd3da',accent:'#5e86a8',
+   bg:`<rect x="0" y="0" width="560" height="205" fill="#9fdbf2"/><rect x="0" y="205" width="560" height="115" fill="#bfc7ce"/><rect x="0" y="200" width="560" height="12" fill="#8b959e"/><rect x="42" y="64" width="230" height="142" rx="10" fill="#6d92b2" stroke="#2f4a66" stroke-width="4"/><rect x="34" y="54" width="246" height="18" rx="6" fill="#2f4a66"/><rect x="66" y="102" width="182" height="104" rx="4" fill="#eef4f7" stroke="#9ab0bd" stroke-width="3"/><line x1="66" y1="130" x2="248" y2="130" stroke="#9ab0bd" stroke-width="3"/><line x1="66" y1="158" x2="248" y2="158" stroke="#9ab0bd" stroke-width="3"/><line x1="66" y1="184" x2="248" y2="184" stroke="#9ab0bd" stroke-width="3"/>`,
+   spots:[
+     {w:'garage',ar:'مرآب',ico:'/assets/icons/custom_garage.png',x:155,y:135,s:96},
+     {w:'mechanic',ar:'ميكانيكي',ico:'/assets/icons/custom_mechanic.png',x:320,y:190,s:92},
+     {w:'car',ar:'سيارة',ico:'/assets/icons/car.png',x:445,y:215,s:106},
+     {w:'tools',ar:'أدوات',ico:'/assets/icons/wrench.png',x:220,y:245,s:64},
+     {w:'sun',ar:'شمس',ico:'/assets/icons/sun.png',x:490,y:58,s:64}
+   ],
+   keyWords:['mechanic','garage','car','fix','tools','uniform'],
+   starters:['This is Omar.','He is a mechanic.','He works in a garage.','He fixes cars with his tools.'],
+   questions:[
+     {q:'What is his job?',qar:'ما هي مهنته؟',options:['He is a mechanic.','He is a baker.','He is a pilot.'],answer:'He is a mechanic.'},
+     {q:'Where does he work?',qar:'أين يعمل؟',options:['In a garage.','In a school.','In a hospital.'],answer:'In a garage.'},
+     {q:'What does he do?',qar:'ماذا يفعل؟',options:['He fixes cars.','He makes bread.','He teaches English.'],answer:'He fixes cars.'}
+   ],
+   wordOrders:[
+     {tokens:['mechanic','a','.','is','Omar'],answer:'Omar is a mechanic.'},
+     {tokens:['He','fixes','in','garage','.','a','cars'],answer:'He fixes cars in a garage.'}
+   ],
+   modelAnswer:'This is Omar. He is a mechanic. He works in a garage. He fixes cars with his tools. He wears a blue uniform. Omar is hardworking and helpful.',
+   modelAr:'هذا عمر. هو ميكانيكي. يعمل في المرآب. يصلح السيارات بأدواته. يرتدي زياً أزرق. عمر مجتهد ومتعاون.'},
+  {num:2,title:'At the Hospital',ar:'في المستشفى',thumb:'/assets/icons/custom_doctor.png',
+   bg:`<rect x="0" y="0" width="560" height="205" fill="#d9f2f7"/><rect x="0" y="205" width="560" height="115" fill="#eef6f7"/><rect x="0" y="198" width="560" height="10" fill="#a8cfd6"/><rect x="44" y="44" width="230" height="160" rx="12" fill="#fff" stroke="#7ab9c9" stroke-width="4"/><rect x="148" y="64" width="22" height="58" rx="4" fill="#e8452f"/><rect x="130" y="82" width="58" height="22" rx="4" fill="#e8452f"/><circle cx="430" cy="110" r="64" fill="#b8ebf5" opacity=".45"/>`,
+   spots:[
+     {w:'hospital',ar:'مستشفى',ico:'/assets/icons/custom_hospital.png',x:160,y:165,s:110},
+     {w:'doctor',ar:'طبيب',ico:'/assets/icons/custom_doctor.png',x:330,y:190,s:96},
+     {w:'nurse',ar:'ممرّضة',ico:'/assets/icons/custom_nurse.png',x:450,y:190,s:92},
+     {w:'stethoscope',ar:'سمّاعة طبية',ico:'/assets/icons/stethoscope.png',x:265,y:252,s:66}
+   ],
+   keyWords:['doctor','hospital','sick','help','kind'],
+   starters:['This is Sarah.','She is a doctor.','She works in a hospital.','She helps sick people.'],
+   questions:[
+     {q:'What is her job?',qar:'ما هي مهنتها؟',options:['She is a doctor.','She is a farmer.','She is a chef.'],answer:'She is a doctor.'},
+     {q:'Where does she work?',qar:'أين تعمل؟',options:['In a hospital.','In a bakery.','At a TV station.'],answer:'In a hospital.'},
+     {q:'What does she do?',qar:'ماذا تفعل؟',options:['She helps sick people.','She cuts hair.','She builds houses.'],answer:'She helps sick people.'}
+   ],
+   wordOrders:[
+     {tokens:['doctor','Sarah','.','a','is'],answer:'Sarah is a doctor.'},
+     {tokens:['a','She','.','in','works','hospital'],answer:'She works in a hospital.'}
+   ],
+   modelAnswer:'This is Sarah. She is a doctor. She works in a hospital. She helps sick people. She is kind and smart. She loves her job.',
+   modelAr:'هذه سارة. هي طبيبة. تعمل في المستشفى. تساعد المرضى. هي لطيفة وذكية وتحب عملها.'},
+  {num:3,title:'Saturday in the Park',ar:'السبت في الحديقة',thumb:'/assets/icons/custom_garden.png',
+   bg:`<rect x="0" y="0" width="560" height="180" fill="#82d0f2"/><path d="M0 175Q140 140 280 172T560 164V320H0Z" fill="#7ec95b"/><path d="M0 245Q220 220 560 250V320H0Z" fill="#5fb045"/><path d="M220 320Q250 220 320 170h30Q300 225 280 320Z" fill="#f3dcaa"/>`,
+   spots:[
+     {w:'park',ar:'حديقة',ico:'/assets/icons/tree.png',x:95,y:135,s:96},
+     {w:'sun',ar:'شمس',ico:'/assets/icons/sun.png',x:490,y:56,s:62},
+     {w:'painting',ar:'الرسم',ico:'/assets/icons/artist_palette.png',x:155,y:235,s:76},
+     {w:'riding a bike',ar:'ركوب الدراجة',ico:'/assets/icons/bike.png',x:305,y:225,s:88},
+     {w:'playing football',ar:'كرة القدم',ico:'/assets/icons/ball.png',x:445,y:235,s:74}
+   ],
+   keyWords:['park','painting','riding a bike','playing football','Saturday'],
+   starters:['It is Saturday.','The children are in the park.','Lina enjoys painting.','Adam loves playing football.'],
+   questions:[
+     {q:'Where are the children?',qar:'أين الأطفال؟',options:['In the park.','At school.','At the beach.'],answer:'In the park.'},
+     {q:'What does Lina enjoy?',qar:'بماذا تستمتع لينا؟',options:['painting','swimming','fishing'],answer:'painting'},
+     {q:'What does Rami like?',qar:'ماذا يحب رامي؟',options:['riding his bike','reading','knitting'],answer:'riding his bike'},
+     {q:'What does Adam love?',qar:'ماذا يحب آدم؟',options:['playing football','playing chess','camping'],answer:'playing football'}
+   ],
+   wordOrders:[
+     {tokens:['the','in','park','enjoys','painting','Lina','.'],answer:'Lina enjoys painting in the park.'},
+     {tokens:['loves','.','playing','Adam','football'],answer:'Adam loves playing football.'}
+   ],
+   modelAnswer:'It is Saturday. The children are in the park. Lina enjoys painting flowers. Rami likes riding his bike. Adam loves playing football. They are active and happy.',
+   modelAr:'إنه يوم السبت. الأطفال في الحديقة. تستمتع لينا برسم الأزهار. يحب رامي ركوب دراجته. ويحب آدم لعب كرة القدم.'},
+  {num:4,title:'My Town',ar:'مدينتي',thumb:'/assets/icons/custom_bank.png',
+   bg:`<rect x="0" y="0" width="560" height="320" fill="#92d17d"/><rect x="0" y="148" width="560" height="44" fill="#64707c"/><line x1="0" y1="170" x2="560" y2="170" stroke="#fff" stroke-width="4" stroke-dasharray="18 14"/><rect x="20" y="22" width="520" height="118" rx="14" fill="#fffdf6" opacity=".45"/><rect x="20" y="200" width="520" height="106" rx="14" fill="#fffdf6" opacity=".45"/>`,
+   spots:[
+     {w:'hospital',ar:'مستشفى',ico:'/assets/icons/custom_hospital.png',x:98,y:86,s:88},
+     {w:'bank',ar:'بنك',ico:'/assets/icons/custom_bank.png',x:280,y:86,s:88},
+     {w:'mosque',ar:'مسجد',ico:'/assets/icons/mosque.png',x:462,y:86,s:86},
+     {w:'school',ar:'مدرسة',ico:'/assets/icons/custom_school.png',x:98,y:252,s:88},
+     {w:'café',ar:'مقهى',ico:'/assets/icons/hot_beverage.png',x:280,y:252,s:82},
+     {w:'park',ar:'حديقة',ico:'/assets/icons/custom_garden.png',x:462,y:252,s:88}
+   ],
+   keyWords:['hospital','bank','mosque','school','café','park','between','opposite'],
+   starters:['This is my town.','The bank is between the hospital and the mosque.','The café is opposite the bank.','My town is calm and nice.'],
+   questions:[
+     {q:'Is there a hospital?',qar:'هل يوجد مستشفى؟',options:['Yes, there is.',"No, there isn't."],answer:'Yes, there is.'},
+     {q:'Where is the bank?',qar:'أين البنك؟',options:['Between the hospital and the mosque.','Next to the school.','Opposite the park.'],answer:'Between the hospital and the mosque.'},
+     {q:'Where is the café?',qar:'أين المقهى؟',options:['Opposite the bank.','Next to the mosque.','Behind the school.'],answer:'Opposite the bank.'},
+     {q:'Are there shops?',qar:'هل توجد متاجر؟',options:['Yes, there are.',"No, there aren't."],answer:"No, there aren't."}
+   ],
+   wordOrders:[
+     {tokens:['between','.','mosque','hospital','the','bank','is','The','and','the'],answer:'The bank is between the hospital and the mosque.'},
+     {tokens:['opposite','café','.','the','bank','is','The'],answer:'The café is opposite the bank.'}
+   ],
+   modelAnswer:'This is my town. There is a hospital, a bank, a mosque and a school. The bank is between the hospital and the mosque. The café is opposite the bank. There is a big park opposite the school. My town is calm and nice.',
+   modelAr:'هذه مدينتي. يوجد مستشفى وبنك ومسجد ومدرسة. البنك بين المستشفى والمسجد. المقهى مقابل البنك. مدينتي هادئة وجميلة.'},
+  {num:5,title:'Asking the Way',ar:'السؤال عن الطريق',thumb:'/assets/icons/vertical_traffic_light.png',
+   bg:`<rect x="0" y="0" width="560" height="190" fill="#8bd1ee"/><rect x="0" y="190" width="560" height="130" fill="#6b7783"/><rect x="0" y="182" width="560" height="14" fill="#d9e0e6"/><g fill="#fffdf6"><rect x="196" y="210" width="24" height="90"/><rect x="234" y="210" width="24" height="90"/><rect x="272" y="210" width="24" height="90"/><rect x="310" y="210" width="24" height="90"/></g>`,
+   spots:[
+     {w:'post office',ar:'مكتب البريد',ico:'/assets/icons/custom_post_office.png',x:450,y:126,s:106},
+     {w:'traffic lights',ar:'إشارات المرور',ico:'/assets/icons/vertical_traffic_light.png',x:120,y:125,s:88},
+     {w:'pedestrian crossing',ar:'ممر الراجلين',ico:'/assets/icons/children_crossing.png',x:264,y:135,s:84},
+     {w:'go straight',ar:'سر مستقيماً',ico:'/assets/icons/up_arrow.png',x:264,y:250,s:62}
+   ],
+   keyWords:['Excuse me','the way','post office','traffic lights','pedestrian crossing','corner'],
+   starters:['Excuse me,','can you show me the way','to the post office, please?','Cross at the pedestrian crossing.'],
+   questions:[
+     {q:'What does the man want?',qar:'ماذا يريد الرجل؟',options:['The way to the post office.','A ticket.','A doctor.'],answer:'The way to the post office.'},
+     {q:'What must he cross?',qar:'ماذا يجب أن يعبر؟',options:['The pedestrian crossing.','The bridge.','The river.'],answer:'The pedestrian crossing.'},
+     {q:'How does he feel at the end?',qar:'كيف يشعر في النهاية؟',options:['Happy and thankful.','Angry.','Scared.'],answer:'Happy and thankful.'}
+   ],
+   wordOrders:[
+     {tokens:['?','Excuse','office','you','can','show','the',',',',','to','way','post','me','please','the','me'],answer:'Excuse me, can you show me the way to the post office, please?'},
+     {tokens:['.','up','this','Go','road'],answer:'Go up this road.'}
+   ],
+   modelAnswer:'A man asks Hiba: "Excuse me, can you show me the way to the post office, please?" Hiba says: "Go up this road. Cross at the pedestrian crossing. It is at the corner, near the traffic lights." The man is happy. He says: "Thank you!"',
+   modelAr:'يسأل رجل هبة: عذراً، هل يمكنك أن تدلّني على الطريق إلى مكتب البريد من فضلك؟ قالت هبة: اصعد هذا الطريق واعبر عند ممر الراجلين.'},
+  {num:6,title:'Summer at the Beach',ar:'الصيف على الشاطئ',thumb:'/assets/icons/beach_with_umbrella.png',
+   bg:`<rect x="0" y="0" width="560" height="145" fill="#70cdf0"/><rect x="0" y="145" width="560" height="90" fill="#17a3a8"/><rect x="120" y="170" width="90" height="5" rx="2" fill="#63d6d5"/><rect x="330" y="195" width="110" height="5" rx="2" fill="#63d6d5"/><path d="M0 230Q180 212 360 234T560 225V320H0Z" fill="#fff"/><path d="M0 242Q180 224 360 246T560 238V320H0Z" fill="#f7d48b"/>`,
+   spots:[
+     {w:'sun',ar:'شمس',ico:'/assets/icons/sun.png',x:485,y:56,s:68},
+     {w:'boat',ar:'قارب',ico:'/assets/icons/sailboat.png',x:145,y:140,s:88},
+     {w:'swimming',ar:'السباحة',ico:'/assets/icons/person_swimming.png',x:320,y:190,s:84},
+     {w:'beach',ar:'شاطئ',ico:'/assets/icons/beach_with_umbrella.png',x:135,y:252,s:92},
+     {w:'taking photos',ar:'التقاط الصور',ico:'/assets/icons/camera_with_flash.png',x:435,y:255,s:76}
+   ],
+   keyWords:['summer','hot','beach','swimming','fishing','taking photos'],
+   starters:['It is summer and the weather is hot.','The family is at the beach.','The children are swimming in the sea.','Mum is taking photos.'],
+   questions:[
+     {q:'What season is it?',qar:'ما هو هذا الفصل؟',options:['It is summer.','It is winter.','It is autumn.'],answer:'It is summer.'},
+     {q:'How is the weather?',qar:'كيف هو الطقس؟',options:['It is hot.','It is cold.','It is snowy.'],answer:'It is hot.'},
+     {q:'What are the children doing?',qar:'ماذا يفعل الأطفال؟',options:['They are swimming.','They are skiing.','They are reading.'],answer:'They are swimming.'},
+     {q:'What is Mum doing?',qar:'ماذا تفعل الأم؟',options:['She is taking photos.','She is cooking.','She is fishing.'],answer:'She is taking photos.'}
+   ],
+   wordOrders:[
+     {tokens:['is','and','.','is','hot','It','the','summer','weather'],answer:'It is summer and the weather is hot.'},
+     {tokens:['are','.','in','sea','swimming','the','The','children'],answer:'The children are swimming in the sea.'}
+   ],
+   modelAnswer:'It is summer and the weather is hot. The family is at the beach in Annaba. The children are swimming in the sea. Dad is fishing on the boat and Mum is taking photos. They are very happy!',
+   modelAr:'إنه فصل الصيف والطقس حار. العائلة في شاطئ عنابة. الأطفال يسبحون في البحر والأم تلتقط صوراً.'},
+  {num:7,title:'Autumn in Taghit',ar:'الخريف في تاغيت',thumb:'/assets/icons/camel.png',
+   bg:`<rect x="0" y="0" width="560" height="175" fill="#f7b267"/><rect x="0" y="120" width="560" height="55" fill="#f4845f" opacity=".5"/><path d="M0 190Q140 130 290 185T560 160V320H0Z" fill="#e6b05c"/><path d="M0 245Q220 200 560 250V320H0Z" fill="#d99643"/>`,
+   spots:[
+     {w:'sunset',ar:'غروب الشمس',ico:'/assets/icons/sunrise.png',x:280,y:86,s:82},
+     {w:'palm tree',ar:'نخلة',ico:'/assets/icons/palm_tree.png',x:95,y:170,s:96},
+     {w:'camel',ar:'جمل',ico:'/assets/icons/camel.png',x:265,y:215,s:98},
+     {w:'camp',ar:'مخيم',ico:'/assets/icons/camping.png',x:435,y:215,s:94},
+     {w:'taking photos',ar:'التقاط الصور',ico:'/assets/icons/camera_with_flash.png',x:155,y:262,s:68}
+   ],
+   keyWords:['autumn','fresh','desert','sand','dunes','camel','sunset'],
+   starters:['It is the autumn holidays.','We are in Taghit.','My brother is riding a camel.','We like watching the sunset.'],
+   questions:[
+     {q:'Where is the family?',qar:'أين العائلة؟',options:['In the desert.','In the forest.','In the city.'],answer:'In the desert.'},
+     {q:'What is the brother riding?',qar:'ماذا يركب الأخ؟',options:['A camel.','A horse.','A bike.'],answer:'A camel.'},
+     {q:'What do they like watching?',qar:'ماذا يحبون مشاهدته؟',options:['The sunset.','TV.','A match.'],answer:'The sunset.'}
+   ],
+   wordOrders:[
+     {tokens:['are','holidays','Taghit','We','autumn','.','for','the','in'],answer:'We are in Taghit for the autumn holidays.'},
+     {tokens:['brother','is','a','My','riding','.','camel'],answer:'My brother is riding a camel.'}
+   ],
+   modelAnswer:'It is the autumn holidays. The weather in Taghit is fresh. My family and I are walking on the golden sand. My brother is riding a camel. We are staying in a camp. We like watching the sunset and taking photos.',
+   modelAr:'إنها عطلة الخريف في تاغيت. الطقس منعش. أخي يركب جملاً ونقيم في مخيم ونستمتع بمشاهدة الغروب.'},
+  {num:8,title:'At the Train Station',ar:'في محطة القطار',thumb:'/assets/icons/train.png',
+   bg:`<rect x="0" y="0" width="560" height="190" fill="#9fd6ec"/><rect x="0" y="190" width="560" height="130" fill="#d9c6a5"/><rect x="0" y="185" width="560" height="12" fill="#7a858f"/><line x1="0" y1="220" x2="560" y2="220" stroke="#5a656e" stroke-width="6"/><line x1="0" y1="234" x2="560" y2="234" stroke="#5a656e" stroke-width="6"/>`,
+   spots:[
+     {w:'train station',ar:'محطة القطار',ico:'/assets/icons/custom_train_station.png',x:135,y:125,s:110},
+     {w:'clock',ar:'ساعة',ico:'/assets/icons/clock.png',x:475,y:72,s:62},
+     {w:'train',ar:'قطار',ico:'/assets/icons/train.png',x:320,y:178,s:112},
+     {w:'tickets',ar:'تذاكر',ico:'/assets/icons/ticket.png',x:165,y:262,s:76},
+     {w:'luggage',ar:'أمتعة',ico:'/assets/icons/luggage.png',x:390,y:262,s:80}
+   ],
+   keyWords:['train station','train','tickets','luggage','travelling','Oran'],
+   starters:['We are at the train station.','We are going to Oran by train.','Dad has the tickets.','Mum has the luggage.'],
+   questions:[
+     {q:'Where is the family?',qar:'أين العائلة؟',options:['At the train station.','At the airport.','At the beach.'],answer:'At the train station.'},
+     {q:'How are they travelling?',qar:'كيف يسافرون؟',options:['By train.','By plane.','By boat.'],answer:'By train.'},
+     {q:'Who has the tickets?',qar:'مع من التذاكر؟',options:['Dad.','Mum.','The pilot.'],answer:'Dad.'}
+   ],
+   wordOrders:[
+     {tokens:['to','.','are','Oran','by','We','train','going'],answer:'We are going to Oran by train.'},
+     {tokens:['by','travelling','.','train','love','I'],answer:'I love travelling by train.'}
+   ],
+   modelAnswer:'We are at the train station. We are going to Oran by train. Dad has the tickets and Mum has the luggage. I love travelling by train because it is fast and comfortable.',
+   modelAr:'نحن في محطة القطار. سنذهب إلى وهران بالقطار. مع أبي التذاكر ومع أمي الأمتعة.'},
+  {num:9,title:'Winter in Tikjda',ar:'الشتاء في تيكجدة',thumb:'/assets/icons/skier.png',
+   bg:`<rect x="0" y="0" width="560" height="190" fill="#a8d4f0"/><path d="M0 190L130 68L260 190Z" fill="#7aa0bd"/><path d="M130 68L178 114L130 104L90 116Z" fill="#fff"/><path d="M180 190L340 50L500 190Z" fill="#6d92b0"/><path d="M340 50L396 100L340 90L292 104Z" fill="#fff"/><path d="M0 190Q280 165 560 190V320H0Z" fill="#eef6fc"/><g transform="translate(300 228)"><circle cx="0" cy="14" r="24" fill="#fff" stroke="#b9d1e0" stroke-width="2"/><circle cx="0" cy="-16" r="16" fill="#fff" stroke="#b9d1e0" stroke-width="2"/><circle cx="-5" cy="-19" r="2.5" fill="#14343b"/><circle cx="5" cy="-19" r="2.5" fill="#14343b"/><polygon points="0,-16 14,-13 0,-11" fill="#ff7a1a"/><rect x="-12" y="-3" width="24" height="6" rx="3" fill="#e8452f"/></g>`,
+   spots:[
+     {w:'mountain',ar:'جبل',ico:'/assets/icons/mountain.png',x:115,y:120,s:96},
+     {w:'snow',ar:'ثلج',ico:'/assets/icons/snowflake.png',x:470,y:68,s:62},
+     {w:'skiing',ar:'التزلج',ico:'/assets/icons/skier.png',x:150,y:235,s:92},
+     {w:'bus',ar:'حافلة',ico:'/assets/icons/bus.png',x:445,y:235,s:96}
+   ],
+   keyWords:['winter','cold','snow','skiing','snowman','cousins'],
+   starters:['It is winter and the weather is cold.','Rahaf is in Tikjda.','We are travelling by bus.','We are skiing and making a snowman.'],
+   questions:[
+     {q:'What season is it?',qar:'ما هو هذا الفصل؟',options:['Winter.','Summer.','Spring.'],answer:'Winter.'},
+     {q:'How is the weather?',qar:'كيف هو الطقس؟',options:['Cold.','Hot.','Warm.'],answer:'Cold.'},
+     {q:'What is Rahaf doing?',qar:'ماذا تفعل رهف؟',options:['She is skiing.','She is swimming.','She is fishing.'],answer:'She is skiing.'},
+     {q:'How did they travel?',qar:'كيف سافروا؟',options:['By bus.','By plane.','On foot.'],answer:'By bus.'}
+   ],
+   wordOrders:[
+     {tokens:['.','and','winter','is','weather','is','cold','the','It'],answer:'It is winter and the weather is cold.'},
+     {tokens:['.','making','and','skiing','are','snowman','We','a'],answer:'We are skiing and making a snowman.'}
+   ],
+   modelAnswer:'It is winter and the weather is cold. Rahaf is in Tikjda with her cousins. They are travelling by bus. They are skiing and making a big snowman. What fun!',
+   modelAr:'إنه فصل الشتاء والطقس بارد. رهف في تيكجدة مع أبناء عمها. يتزلجون ويصنعون رجل ثلج كبيراً.'}
+];
+
+let sound=true,ac;const canTalk='speechSynthesis' in window;
+const talk=t=>{if(!sound||!canTalk||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.84;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}};
+const tune=(fs,step=.08,type='triangle',vol=.13)=>{if(!sound)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}};
+const SPK='<svg viewBox="0 0 28 28"><path d="M3 10h5l7-6v20l-7-6H3z" fill="currentColor"/>',WAV='<path d="M19 9q4 5 0 10M22.5 6q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',OFF='<path d="M19 10l7 8M26 10l-7 8" stroke="#e8452f" stroke-width="2.8" stroke-linecap="round"/></svg>',PLAY='<svg viewBox="0 0 26 26"><path d="M5 8q0-3 3-3h10q3 0 3 3v7q0 3-3 3h-6l-5 5v-5q-2 0-2-3z" fill="#0f8f96"/><path d="M11 8.5l6 3-6 3z" fill="#fff"/></svg>';
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.4L12 18l-6.5 3.7 1.4-7.4L1.5 9.2l7.3-.9z" fill="${on?'#ffc21f':'#d3dcdc'}"/></svg>`;
+
+const KEY='douloud-sit-scenes-1';
+let saved={done:{},arab:1},who=0,sceneIdx=0,step='questions',qAns={},woIdx=0,woPicked=[],woOk=false,woHint=-1,userDesc='',showModel=false,lastSay='',bits=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){saved.done=d.done||{};if(d.arab===0||d.arab===1)saved.arab=d.arab}}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+const award=key=>{if(!saved.done[key]){saved.done[key]=1;persist()}try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'douloud-situation-won',key},location.origin)}catch(e){}};
+const starsOf=num=>(saved.done['scq:'+num]?1:0)+((saved.done['scwo:'+num+':0']||saved.done['scwo:'+num+':1'])?1:0)+(saved.done['scdesc:'+num]?1:0);
+const hostSrc=()=>who?'/assets/mascots/lina-idle.png':'/assets/mascots/amine-idle.png';
+const setWho=n=>{who=n?1:0;const hi=$('hostImg');if(hi)hi.src=hostSrc()};
+const qp=new URLSearchParams(location.search).get('who');
+if(qp==='0'||qp==='1')setWho(Number(qp));else try{setWho(localStorage.getItem('douloud_companion')==='girl'?1:0)}catch(e){}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='douloud-companion')setWho(e.data.who)});
+addEventListener('storage',e=>{if(e.key==='douloud_companion'&&(e.newValue==='boy'||e.newValue==='girl'))setWho(e.newValue==='girl'?1:0)});
+
+const say=(en,ar='',cls='')=>{lastSay=en;$('say').className=cls;$('say').innerHTML=en+((saved.arab||cls)&&ar?`<span lang="ar">${ar}</span>`:'')};
+const score=()=>$('pts').innerHTML=STAR(1)+Object.keys(saved.done).length;
+const burst=(n=26)=>{if(calm)return;for(let i=0;i<n;i++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M0-9l3 6 6 3-6 3-3 6-3-6-6-3 6-3z');e.setAttribute('fill',['#ffc21f','#fff','#e8452f','#62d48f','#5cc4f5'][i%5]);$('fx').append(e);bits.push({e,x:600+(Math.random()-.5)*220,y:240,vx:(Math.random()-.5)*660,vy:-220-Math.random()*360,t:1})}};
+let t0=0;const frame=n=>{const dt=Math.min(.04,(n-t0)/1000);t0=n;for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.x*2).toFixed(0)}) scale(${Math.max(0,b.t*1.4).toFixed(2)})`);if(b.t<=0){b.e.remove();bits.splice(i,1)}}requestAnimationFrame(frame)};requestAnimationFrame(n=>{t0=n;frame(n)});
+
+const renderGallery=()=>{
+  $('app').hidden=true;$('gallerySheet').hidden=false;
+  $('gallery').innerHTML=SCENES.map((s,i)=>{const st=starsOf(s.num);return`<button class="gbtn" data-i="${i}"><img src="${s.thumb}" alt=""><b>${s.num}. ${s.title}</b><small lang="ar">${s.ar}</small><div class="stars">${[1,2,3].map(k=>STAR(k<=st)).join('')}</div></button>`}).join('');
+  document.querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>openScene(Number(b.dataset.i)));
+  say('Choose a picture scene to explore!','اختر مشهداً مصوّراً لتستكشفه!');
+};
+const openScene=i=>{
+  sceneIdx=i;step='questions';qAns={};woIdx=0;woPicked=[];woOk=false;woHint=-1;userDesc='';showModel=false;
+  $('gallerySheet').hidden=true;$('app').hidden=false;
+  renderScene();
+};
+const renderScene=()=>{
+  const s=SCENES[sceneIdx];
+  $('scTitle').textContent=`Scene ${s.num} · ${s.title}`;
+  $('scAr').textContent=s.ar;$('scAr').hidden=!saved.arab;
+  $('diorama').innerHTML=s.bg+s.spots.map(sp=>`<g class="hotspot" data-w="${sp.w}" data-ar="${sp.ar}" role="button" tabindex="0"><image href="${sp.ico}" x="${sp.x-sp.s/2}" y="${sp.y-sp.s/2}" width="${sp.s}" height="${sp.s}" preserveAspectRatio="xMidYMid meet"/><rect x="${sp.x-42}" y="${sp.y+sp.s/2-8}" width="84" height="19" rx="9" fill="rgba(255,253,246,.92)"/><text class="hotspot-lbl" x="${sp.x}" y="${sp.y+sp.s/2+6}">${sp.w}</text></g>`).join('');
+  document.querySelectorAll('.hotspot').forEach(g=>{g.onclick=()=>{talk(g.dataset.w);say(g.dataset.w,g.dataset.ar,'yes')}});
+  $('kwStrip').innerHTML=`<b style="font-size:13px">Words:</b>`+s.keyWords.map(w=>`<button class="kw-btn" data-w="${w}"><span>🔊 ${w}</span>${saved.arab&&KW_AR[w]?`<small lang="ar">${KW_AR[w]}</small>`:''}</button>`).join('');
+  document.querySelectorAll('.kw-btn').forEach(b=>b.onclick=()=>{talk(b.dataset.w);say(b.dataset.w,KW_AR[b.dataset.w]||'')});
+  const tabs=[
+    ['questions','a) Questions',!!saved.done['scq:'+s.num]],
+    ['order','b) Word Order',!!(saved.done['scwo:'+s.num+':0']||saved.done['scwo:'+s.num+':1'])],
+    ['describe','c) Describe',!!saved.done['scdesc:'+s.num]]
+  ];
+  $('stepTabs').innerHTML=tabs.map(([id,lbl,dn])=>`<button class="stab${step===id?' cur':''}${dn?' done':''}" data-st="${id}">${dn?'✓ ':''}${lbl}</button>`).join('');
+  document.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{step=b.dataset.st;renderWork();renderSceneTabs()});
+  renderWork();
+};
+const renderSceneTabs=()=>{
+  const s=SCENES[sceneIdx];
+  const tabs=[
+    ['questions','a) Questions',!!saved.done['scq:'+s.num]],
+    ['order','b) Word Order',!!(saved.done['scwo:'+s.num+':0']||saved.done['scwo:'+s.num+':1'])],
+    ['describe','c) Describe',!!saved.done['scdesc:'+s.num]]
+  ];
+  $('stepTabs').innerHTML=tabs.map(([id,lbl,dn])=>`<button class="stab${step===id?' cur':''}${dn?' done':''}" data-st="${id}">${dn?'✓ ':''}${lbl}</button>`).join('');
+  document.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{step=b.dataset.st;renderWork();renderSceneTabs()});
+};
+const renderWork=()=>{
+  const s=SCENES[sceneIdx],wc=$('workCard');
+  if(step==='questions'){
+    wc.innerHTML=s.questions.map((item,qi)=>{
+      const ans=qAns[qi];
+      return`<div class="q-box${ans?' done':''}"><div class="q-top"><button class="spk-mini" data-say="${item.q.replace(/"/g,'&quot;')}" aria-label="Listen">🔊</button><span><b>${qi+1}.</b> ${item.q}</span></div>${saved.arab?`<div class="q-ar" lang="ar">${item.qar}</div>`:''}<div class="q-opts">${item.options.map(opt=>`<button class="opt${ans===opt?' ok':''}" data-q="${qi}" data-opt="${opt.replace(/"/g,'&quot;')}" ${ans?'disabled':''}>${opt}</button>`).join('')}</div></div>`;
+    }).join('')+`<div class="host-bar"><img id="hostImg" src="${hostSrc()}" alt=""><span class="host-tip">${Object.keys(qAns).length>=s.questions.length?'All questions done! Try b) Word Order →':'Tap any picture item or question speaker to listen!'}</span>${Object.keys(qAns).length>=s.questions.length?`<button class="big alt" id="goOrder" style="margin-inline-start:auto">Word Order →</button>`:''}</div>`;
+    wc.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>talk(b.dataset.say));
+    wc.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const qi=Number(b.dataset.q),opt=b.dataset.opt,item=s.questions[qi];
+      if(opt===item.answer){
+        qAns[qi]=opt;talk(opt);tune([523,659,784]);
+        if(Object.keys(qAns).length>=s.questions.length){award('scq:'+s.num);score();burst(24);say('Great! All questions answered!','أحسنت! أجبت عن جميع الأسئلة!','yes')}
+        else say('Correct!','إجابة صحيحة!','yes');
+        renderWork();renderSceneTabs();
+      }else{
+        b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tune([240,185],.1,'sine',.2);say('Try again!','حاول مرة أخرى!','no');
+      }
+    });
+    const go=$('goOrder');if(go)go.onclick=()=>{step='order';renderWork();renderSceneTabs()};
+  }else if(step==='order'){
+    const wo=s.wordOrders[woIdx];
+    wc.innerHTML=`<div class="wo-pills">${s.wordOrders.map((_,i)=>`<button class="stab${woIdx===i?' cur':''}" data-wi="${i}">Sentence ${i+1}</button>`).join('')}</div>
+    <div class="wo-zone${woOk?' ok':''}" id="woZone">${woPicked.length?woPicked.map(ti=>`<button class="tok placed" data-rem="${ti}" ${woOk?'disabled':''}>${wo.tokens[ti]}</button>`).join(''):'<span style="color:#6b5430;font-size:14px">Tap the wooden tiles in order to build the sentence…</span>'}</div>
+    <div class="wo-bank">${wo.tokens.map((tok,ti)=>`<button class="tok${woPicked.includes(ti)?' used':''}${woHint===ti?' hint':''}" data-add="${ti}" ${woOk||woPicked.includes(ti)?'disabled':''}>${tok}</button>`).join('')}</div>
+    <div class="row-act">
+      <button class="big alt" id="woHintBtn" ${woOk?'disabled':''}>💡 Hint</button>
+      <button class="opt" id="woUndo" ${woOk||!woPicked.length?'disabled':''}>⌫ Undo</button>
+      <button class="opt" id="woClear" ${woOk||!woPicked.length?'disabled':''}>↺ Clear</button>
+      ${woOk?`<button class="big ok" id="woNext">${woIdx+1<s.wordOrders.length?'Sentence 2 →':'Describe →'}</button>`:`<button class="big" id="woCheck" ${woPicked.length<wo.tokens.length?'disabled':''}>Check ✓</button>`}
+    </div>
+    <div class="host-bar"><img id="hostImg" src="${hostSrc()}" alt=""><span class="host-tip">${woOk?wo.answer:'Tap a placed word to remove it, or tap 💡 Hint!'}</span></div>`;
+    wc.querySelectorAll('[data-wi]').forEach(b=>b.onclick=()=>{woIdx=Number(b.dataset.wi);woPicked=[];woOk=false;woHint=-1;renderWork()});
+    wc.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{woHint=-1;woPicked.push(Number(b.dataset.add));tune([440+woPicked.length*40],.04);renderWork()});
+    wc.querySelectorAll('[data-rem]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.rem);woPicked=woPicked.filter(x=>x!==id);renderWork()});
+    const hb=$('woHintBtn');if(hb)hb.onclick=()=>{
+      const targetWords=wo.answer.replace(/([.,?!])/g,' $1').split(/\s+/);
+      const nextTok=targetWords[woPicked.length];
+      woHint=wo.tokens.findIndex((t,i)=>!woPicked.includes(i)&&t===nextTok);
+      renderWork();if(nextTok)talk(nextTok);
+    };
+    const ub=$('woUndo');if(ub)ub.onclick=()=>{woPicked.pop();renderWork()};
+    const cb=$('woClear');if(cb)cb.onclick=()=>{woPicked=[];woHint=-1;renderWork()};
+    const chk=$('woCheck');if(chk)chk.onclick=()=>{
+      const built=woPicked.map(i=>wo.tokens[i]).join(' ').replace(/\s+([.,?!])/g,'$1');
+      if(built===wo.answer){
+        woOk=true;award('scwo:'+s.num+':'+woIdx);score();burst(28);tune([523,659,784,1047]);talk(wo.answer);
+        say(`Well done! "${wo.answer}"`,'أحسنت! جملة صحيحة!','yes');renderWork();renderSceneTabs();
+      }else{
+        $('woZone').classList.add('no');tune([240,185],.11,'sine',.2);say('Not quite right yet. Try reordering!','الترتيب غير صحيح بعد، حاول مجدداً!','no');
+        setTimeout(()=>$('woZone')&&$('woZone').classList.remove('no'),380);
+      }
+    };
+    const nb=$('woNext');if(nb)nb.onclick=()=>{if(woIdx+1<s.wordOrders.length){woIdx++;woPicked=[];woOk=false;woHint=-1;renderWork()}else{step='describe';renderWork();renderSceneTabs()}};
+  }else{
+    const words=userDesc.trim()?userDesc.trim().split(/\s+/).length:0;
+    wc.innerHTML=`<div class="write-meta"><b style="font-size:15px">Describe Scene ${s.num} in your own words:</b><span class="wc-pill${words>=15?' ok':''}" id="wcPill">${words} words (goal: 15–20)</span></div>
+    <div class="starter-row">${s.starters.map(st=>`<button class="starter" data-ins="${st.replace(/"/g,'&quot;')}">+ ${st}</button>`).join('')}</div>
+    <textarea id="descInput" placeholder="Write 15 to 20 words describing this picture…">${userDesc}</textarea>
+    <div class="row-act">
+      <button class="opt" id="readMine">🔊 Read my text</button>
+      <button class="big alt" id="toggleModel">${showModel?'Hide Model':'👁️ Model Answer'}</button>
+      <button class="spk-mini" id="hearModel" aria-label="Listen to model">🔊</button>
+      <button class="big ok" id="saveDesc">✓ Save & Finish</button>
+    </div>
+    ${showModel?`<div class="model-box">${s.modelAnswer}${saved.arab?`<small lang="ar">${s.modelAr}</small>`:''}</div>`:''}
+    <div class="host-bar"><img id="hostImg" src="${hostSrc()}" alt=""><span class="host-tip">Tap any starter button above to add a sentence!</span></div>`;
+    const ta=$('descInput');ta.oninput=()=>{userDesc=ta.value;const n=userDesc.trim()?userDesc.trim().split(/\s+/).length:0;$('wcPill').textContent=`${n} words (goal: 15–20)`;$('wcPill').className='wc-pill'+(n>=15?' ok':'')};
+    wc.querySelectorAll('.starter').forEach(b=>b.onclick=()=>{userDesc=(userDesc.trim()?userDesc.trim()+' ':'')+b.dataset.ins;renderWork();talk(b.dataset.ins)});
+    $('readMine').onclick=()=>{if(userDesc.trim())talk(userDesc.trim());else say('Write a sentence first!','اكتب جملة أولاً!')};
+    $('toggleModel').onclick=()=>{showModel=!showModel;renderWork()};
+    $('hearModel').onclick=()=>talk(s.modelAnswer);
+    $('saveDesc').onclick=()=>{
+      const n=userDesc.trim()?userDesc.trim().split(/\s+/).length:0;
+      if(n<5){say('Write at least 5 words first (or tap a starter)!','اكتب 5 كلمات على الأقل أو اضغط على بداية جملة!','no');return}
+      award('scdesc:'+s.num);score();burst(30);tune([523,659,784,1047]);say('Wonderful description saved!','رائع! تم حفظ وصفك!','yes');renderSceneTabs();
+    };
+  }
+};
+
+$('prevScene').onclick=()=>openScene((sceneIdx-1+SCENES.length)%SCENES.length);
+$('nextScene').onclick=()=>openScene((sceneIdx+1)%SCENES.length);
+$('map').onclick=renderGallery;
+$('hear').innerHTML=PLAY;$('hear').onclick=()=>talk(lastSay||SCENES[sceneIdx].modelAnswer);
+$('ar').setAttribute('aria-pressed',!!saved.arab);
+$('ar').onclick=()=>{saved.arab=saved.arab?0:1;persist();$('ar').setAttribute('aria-pressed',!!saved.arab);if(!$('app').hidden)renderScene()};
+$('snd').innerHTML=SPK+WAV;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').innerHTML=SPK+(sound?WAV:OFF);if(!sound&&canTalk)speechSynthesis.cancel()};
+
+score();renderGallery();
+}
+</script>
+</body>
+</html>

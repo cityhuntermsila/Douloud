@@ -2,7 +2,12 @@ import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useState } from 'react';
 import { AdventureMap } from './components/AdventureMap';
 import { DescribeSituation5AP } from './components/DescribeSituation5AP';
-import { FairBackground, FairSvgDefs } from './components/FairSprites';
+import {
+  FairBackground,
+  FairSvgDefs,
+  HOME_ISLAND_IMAGE_URL,
+  PARK_IMAGE_URL,
+} from './components/FairSprites';
 import { FunGames5AP } from './components/FunGames5AP';
 import { HomeHub } from './components/HomeHub';
 import { LandingPage, SiteLang } from './components/LandingPage';
@@ -208,7 +213,17 @@ export default function App() {
   return (
     <div className="fair-app">
       <FairSvgDefs />
-      <FairBackground soft={screen !== 'home' && screen !== 'map'} />
+      <FairBackground
+        soft={screen !== 'home' && screen !== 'map'}
+        imageUrl={
+          screen === 'map' ||
+          screen === 'lesson' ||
+          screen === 'quiz' ||
+          screen === 'result'
+            ? PARK_IMAGE_URL
+            : HOME_ISLAND_IMAGE_URL
+        }
+      />
 
       <TopHud
         muted={muted}

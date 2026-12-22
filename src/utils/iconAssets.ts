@@ -1,7 +1,7 @@
 /**
- * Maps every emoji token in the curriculum & UI to a locally bundled
- * glossy 3D illustration (Microsoft Fluent Emoji 3D, MIT license)
- * stored under /assets/icons/*.png.
+ * Maps every emoji & 5AP vocabulary word in the curriculum & UI to a locally bundled
+ * glossy 3D illustration (Microsoft Fluent Emoji 3D, MIT license) or rounded flag PNG
+ * stored under /assets/icons/*.png (100% offline-capable!).
  */
 const EMOJI_TO_SLUG: Record<string, string> = {
   // Family
@@ -15,17 +15,36 @@ const EMOJI_TO_SLUG: Record<string, string> = {
 
   // School
   '📕': 'book',
+  '📚': 'books',
   '🖊': 'pen',
   '✏': 'pencil',
   '📏': 'ruler',
+  '📐': 'triangular_ruler',
   '🎒': 'schoolbag',
   '✂': 'scissors',
   '🖍': 'crayons',
   '📓': 'notebook',
 
-  // Home
+  // Home & Town Places
   '🏠': 'house',
   '🏢': 'flat',
+  '🏬': 'department_store',
+  '🏫': 'school',
+  '🏥': 'hospital',
+  '🕌': 'mosque',
+  '🏦': 'bank',
+  '🏛': 'classical_building',
+  '🏟': 'stadium',
+  '🏨': 'hotel',
+  '📮': 'postbox',
+  '⛽': 'fuel_pump',
+  '🛒': 'shopping_cart',
+  '☕': 'hot_beverage',
+  '🥩': 'cut_of_meat',
+  '🥖': 'baguette_bread',
+  '🥐': 'croissant',
+  '🍽': 'fork_and_knife_with_plate',
+  '💐': 'bouquet',
   '🛏': 'bed',
   '🛁': 'bath',
   '🚪': 'door',
@@ -35,19 +54,129 @@ const EMOJI_TO_SLUG: Record<string, string> = {
   '🕰': 'clock',
   '📺': 'tv',
 
-  // Toys
+  // Jobs & Occupations (5AP Lesson 1 — custom illustrated cards)
+  '👨‍🌾': 'custom_farmer',
+  '👮': 'custom_policeman',
+  '👩‍🏫': 'custom_teacher',
+  '🚒': 'custom_fireman',
+  '👨‍⚕': 'custom_doctor',
+  '💈': 'custom_barber',
+  '🦷': 'custom_dentist',
+  '👨‍✈': 'custom_pilot',
+  '👩‍⚕': 'custom_nurse',
+  '🎨': 'custom_artist',
+  '🔧': 'custom_mechanic',
+  '🏺': 'amphora',
+  '👷': 'custom_builder',
+  '👨‍🍳': 'custom_chef',
+  '🌷': 'custom_gardener',
+  '⚙': 'custom_engineer',
+  '🧵': 'custom_tailor',
+  '🎻': 'custom_musician',
+  '🛡': 'shield',
+  '🎙': 'custom_journalist',
+  '🎤': 'microphone',
+  '🧹': 'broom',
+  '🩺': 'custom_surgeon',
+  '🌾': 'custom_farm',
+  '🧶': 'custom_workshop',
+  '🚓': 'custom_police_station',
+
+  // Hobbies & Days (5AP Lesson 2)
   '⚽': 'ball',
-  '🧸': 'teddy',
+  '⛺': 'camping',
+  '🏀': 'basketball',
+  '🎣': 'fishing_pole',
+  '🎾': 'tennis',
+  '⛷': 'skier',
+  '♟': 'chess_pawn',
+  '🏊': 'person_swimming',
+  '📷': 'camera',
+  '📸': 'camera_with_flash',
+  '🐎': 'horse',
+  '🎮': 'video_game',
+  '🏃': 'person_running',
+  '🎉': 'party_popper',
+  '1⃣': 'keycap_1',
+  '2⃣': 'keycap_2',
+  '3⃣': 'keycap_3',
+  '4⃣': 'keycap_4',
+  '5⃣': 'keycap_5',
+  '6⃣': 'keycap_6',
+  '7⃣': 'keycap_7',
+
+  // Prepositions, Directions & Road Signs (5AP Lessons 3 & 4)
+  '↔': 'left_right_arrow',
+  '⏸': 'pause_button',
+  '🔁': 'repeat_button',
+  '⬇': 'down_arrow',
+  '⬆': 'up_arrow',
+  '⬅': 'left_arrow',
+  '➡': 'right_arrow',
+  '📥': 'inbox_tray',
+  '🌉': 'bridge_at_night',
+  '🚇': 'metro',
+  '🚶': 'person_walking',
+  '🛣': 'motorway',
+  '✖': 'cross_mark',
+  '🛑': 'stop_sign',
+  '🚦': 'vertical_traffic_light',
+  '⤴': 'right_arrow_curving_up',
+  '⤵': 'right_arrow_curving_down',
+  '🚸': 'children_crossing',
+  '🙋': 'person_raising_hand',
+  '🙏': 'folded_hands',
+
+  // Holidays, Seasons & Weather (5AP Lesson 5)
+  '🏖': 'beach_with_umbrella',
+  '🏝': 'desert_island',
+  '⛰': 'mountain',
+  '🌴': 'palm_tree',
+  '🌊': 'water_wave',
+  '🐪': 'camel',
+  '🌅': 'sunrise',
+  '❄': 'snowflake',
+  '🏜': 'desert',
+  '🌸': 'cherry_blossom',
+  '🌲': 'evergreen_tree',
+  '☀': 'sun',
+  '🍂': 'fallen_leaf',
+  '🥵': 'hot_face',
+  '🥶': 'cold_face',
+  '🌤': 'sun_behind_small_cloud',
+  '🍃': 'leaf_fluttering_in_wind',
+  '🌬': 'wind_face',
+  '🌧': 'rain',
+
+  // Travelling & Countries (5AP Lesson 6)
   '🚗': 'car',
-  '🪁': 'kite',
-  '🚲': 'bike',
-  '🤖': 'robot',
   '✈': 'plane',
-  '🚂': 'train',
+  '🧳': 'luggage',
+  '🚲': 'bike',
+  '🎫': 'ticket',
+  '⛵': 'sailboat',
+  '🛂': 'passport_control',
+  '🚆': 'train',
+  '🗺': 'world_map',
+  '🧭': 'compass',
+  '🚌': 'bus',
+  '🚕': 'taxi',
+  '🇩🇿': 'flag_dz',
+  '🇪🇬': 'flag_eg',
+  '🇮🇳': 'flag_in',
+  '🇮🇹': 'flag_it',
+  '🇯🇵': 'flag_jp',
+  '🇹🇳': 'flag_tn',
+  '🇵🇸': 'flag_ps',
+  '🇬🇧': 'flag_gb',
+
+  // Toys, Pets & Party
+  '🧸': 'teddy',
+  '🪁': 'kite',
+  '🤖': 'robot',
+  '🚂': 'locomotive',
   '🪀': 'yoyo',
   '🧩': 'puzzle',
-
-  // Pets
   '🐱': 'cat',
   '🐶': 'dog',
   '🐟': 'fish',
@@ -56,8 +185,6 @@ const EMOJI_TO_SLUG: Record<string, string> = {
   '🐢': 'turtle',
   '🐹': 'hamster',
   '🦜': 'parrot',
-
-  // Party
   '🎂': 'cake',
   '🎈': 'balloon',
   '🎁': 'present',
@@ -76,17 +203,13 @@ const EMOJI_TO_SLUG: Record<string, string> = {
   '💧': 'droplet',
   '🥛': 'milk',
   '🍞': 'bread',
-  '🏫': 'school',
   '🤍': 'white_heart',
   '💤': 'zzz',
   '📅': 'calendar',
   '🌳': 'tree',
   '😄': 'happy',
-  '🌧': 'rain',
-  '☀': 'sun',
   '🌈': 'rainbow',
   '🛹': 'skateboard',
-  '⛰': 'mountain',
   '💥': 'boom',
   '🤝': 'handshake',
   '😊': 'smile',
@@ -103,11 +226,9 @@ const EMOJI_TO_SLUG: Record<string, string> = {
   '🪺': 'nest',
   '🎡': 'ferris_wheel',
   '🎪': 'circus_tent',
-  '🏆': 'trophy',
-  '⭐': 'star',
+  '🏆': 'reward_champion',
+  '⭐': 'reward_super_star',
   '✨': 'sparkles',
-  '🎙': 'microphone',
-  '🎤': 'microphone',
   '🐭': 'mouse',
   '☁': 'cloud',
   '🐮': 'cow',
@@ -118,17 +239,122 @@ const EMOJI_TO_SLUG: Record<string, string> = {
   '🧀': 'cheese',
 };
 
+/** Direct 5AP word-to-custom-illustration overrides */
+const WORD_TO_SLUG: Record<string, string> = {
+  // Jobs (custom illustrated sheet)
+  farmer: 'custom_farmer',
+  policeman: 'custom_policeman',
+  teacher: 'custom_teacher',
+  fireman: 'custom_fireman',
+  doctor: 'custom_doctor',
+  barber: 'custom_barber',
+  dentist: 'custom_dentist',
+  pilot: 'custom_pilot',
+  astronaut: 'custom_astronaut',
+  nurse: 'custom_nurse',
+  painter: 'custom_artist',
+  artist: 'custom_artist',
+  painting: 'custom_artist',
+  mechanic: 'custom_mechanic',
+  electrician: 'custom_electrician',
+  plumber: 'custom_plumber',
+  scientist: 'custom_scientist',
+  potter: 'amphora',
+  builder: 'custom_builder',
+  chef: 'custom_chef',
+  gardener: 'custom_gardener',
+  engineer: 'custom_engineer',
+  tailor: 'custom_tailor',
+  musician: 'custom_musician',
+  baker: 'custom_baker',
+  gendarme: 'shield',
+  journalist: 'custom_journalist',
+  postman: 'custom_postman',
+  vet: 'custom_vet',
+  photographer: 'custom_photographer',
+  'taking photos': 'custom_photographer',
+  dustman: 'broom',
+  surgeon: 'custom_surgeon',
+  architect: 'custom_architect',
+  'bus driver': 'custom_bus_driver',
+  sailor: 'custom_sailor',
+  // Places of Work & Town (custom illustrated sheet)
+  school: 'custom_school',
+  hospital: 'custom_hospital',
+  farm: 'custom_farm',
+  garage: 'custom_garage',
+  office: 'custom_office',
+  bakery: 'custom_bakery',
+  "the baker's": 'custom_bakery',
+  workshop: 'custom_workshop',
+  'police station': 'custom_police_station',
+  'fire station': 'custom_fire_station',
+  airport: 'custom_airport',
+  restaurant: 'custom_restaurant',
+  'tv station': 'custom_studio',
+  studio: 'custom_studio',
+  bank: 'custom_bank',
+  library: 'custom_library',
+  museum: 'custom_museum',
+  hotel: 'custom_hotel',
+  'post office': 'custom_post_office',
+  garden: 'custom_garden',
+  park: 'custom_garden',
+  shop: 'custom_supermarket',
+  mall: 'custom_supermarket',
+  supermarket: 'custom_supermarket',
+  pharmacy: 'custom_pharmacy',
+  theater: 'custom_theater',
+  port: 'custom_port',
+  factory: 'custom_factory',
+  'train station': 'custom_train_station',
+  'barber shop': 'custom_barber_shop',
+  laboratory: 'custom_laboratory',
+  'construction site': 'custom_construction_site',
+  'dental clinic': 'custom_dental_clinic',
+  'space center': 'custom_space_center',
+  'veterinary clinic': 'custom_veterinary_clinic',
+  // Countries (rounded glossy flags)
+  algeria: 'flag_dz',
+  egypt: 'flag_eg',
+  india: 'flag_in',
+  italy: 'flag_it',
+  japan: 'flag_jp',
+  tunisia: 'flag_tn',
+  palestine: 'flag_ps',
+  britain: 'flag_gb',
+};
+
 function stripVariation(token: string): string {
   return token.replace(/\uFE0F/g, '');
 }
 
 export function getIconUrl(emoji: string): string | null {
-  const slug = EMOJI_TO_SLUG[stripVariation(emoji)];
-  return slug ? `/assets/icons/${slug}.png?v=2` : null;
+  const key = stripVariation(emoji);
+  const slug = EMOJI_TO_SLUG[key];
+  return slug ? `/assets/icons/${slug}.png?v=4` : null;
+}
+
+export function getVocabIconUrl(word?: string, emoji?: string): string | null {
+  if (word) {
+    const slug = WORD_TO_SLUG[word.trim().toLowerCase()];
+    if (slug) return `/assets/icons/${slug}.png?v=4`;
+  }
+  if (emoji) {
+    const tokens = splitVisualTokens(emoji);
+    for (const tok of tokens) {
+      const url = getIconUrl(tok);
+      if (url) return url;
+    }
+    return getIconUrl(emoji);
+  }
+  return null;
 }
 
 export function splitVisualTokens(raw: string): string[] {
   return Array.from(
-    raw.matchAll(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)
+    raw.matchAll(
+      /[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu
+    )
   ).map((m) => m[0]);
 }

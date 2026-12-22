@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { useCompanion } from '../utils/companion';
 import { sfx, speak } from '../utils/audio';
 import { CharacterMascot, MascotMood } from './CharacterMascot';
 import { StarIcon } from './FairSprites';
+import { CompanionSwitchCorner } from './MascotGuideBar';
 
 export interface ResultData {
   stars: number;
@@ -21,6 +23,7 @@ interface ResultScreenProps {
 const CONFETTI_COLORS = ['#ffd24d', '#ff5fa2', '#5aa8ff', '#5fd47a', '#e0302a', '#b48cf0'];
 
 export const ResultScreen: React.FC<ResultScreenProps> = ({ data, onNext, onAgain }) => {
+  const [companion] = useCompanion();
   const [girlBump, setGirlBump] = useState(0);
   const [boyBump, setBoyBump] = useState(0);
 
@@ -57,9 +60,35 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ data, onNext, onAgai
       ))}
 
       <div className="halo" aria-hidden="true" />
-      <h1 className="sign top" style={{ fontSize: 34 }}>
-        {data.title}
-      </h1>
+      <div className="result-title-row">
+        <img
+          src={
+            data.stars === 3
+              ? '/assets/icons/reward_champion.png?v=4'
+              : data.stars === 2
+                ? '/assets/icons/reward_excellent.png?v=4'
+                : '/assets/icons/reward_keep_going.png?v=4'
+          }
+          alt=""
+          aria-hidden="true"
+          className="result-reward-badge"
+        />
+        <h1 className="sign top" style={{ fontSize: 34 }}>
+          {data.title}
+        </h1>
+        <img
+          src={
+            data.stars === 3
+              ? '/assets/icons/reward_super_star.png?v=4'
+              : data.stars === 2
+                ? '/assets/icons/reward_great_job.png?v=4'
+                : '/assets/icons/reward_best_effort.png?v=4'
+          }
+          alt=""
+          aria-hidden="true"
+          className="result-reward-badge"
+        />
+      </div>
 
       <div
         style={{
@@ -101,6 +130,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ data, onNext, onAgai
           type="button"
           className="mascot-tap"
           aria-label="Cheer with Lina"
+          style={{ opacity: companion === 'girl' ? 1 : 0.72 }}
           onClick={() => {
             sfx.cheer();
             speak(data.title);
@@ -121,6 +151,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ data, onNext, onAgai
           type="button"
           className="mascot-tap"
           aria-label="Cheer with Amine"
+          style={{ opacity: companion === 'boy' ? 1 : 0.72 }}
           onClick={() => {
             sfx.cheer();
             speak(data.stars === 3 ? 'Amazing job!' : 'Well done!');
@@ -158,6 +189,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ data, onNext, onAgai
           </button>
         </div>
       </div>
+
+      <CompanionSwitchCorner />
     </section>
   );
 };

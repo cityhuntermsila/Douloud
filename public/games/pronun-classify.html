@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sound Sorter Arcade — DOULOUD 5AP</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#14343b;
+  --paper:#fffdf6;
+  --coral:#e8452f;
+  --coral-d:#9b2814;
+  --sea:#0f8f96;
+  --sea-d:#095d62;
+  --sun:#ffc21f;
+  --sun-d:#b77d00;
+  --ok:#1f9d5b;
+  --ok-d:#137343;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#ffd48a 0%,#fff0ca 40%,#84d0e4 100%);
+  color:var(--ink);
+  font:600 16px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:20}
+#hud button{pointer-events:auto}
+#say{
+  flex:1;max-width:620px;background:var(--paper);
+  border-radius:18px 18px 18px 4px;padding:6px 14px;
+  font-weight:800;font-size:15.5px;line-height:1.22;min-height:46px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2.5px solid var(--sun);
+}
+#say span{display:block;font-size:13.5px;font-weight:700;color:#b83b24}
+#say.yes{background:#e3f9ec;border-color:var(--ok)}
+#say.no{background:#ffd9cf;border-color:var(--coral)}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{
+  width:42px;height:42px;min-height:42px;border-radius:50%;
+  background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:18px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2px solid #e4d8b5;
+}
+.ic[aria-pressed=true]{background:var(--sun);border-color:var(--sun-d)}
+#pts{
+  padding:0 13px;border-radius:22px;background:var(--ink);color:#fff;height:42px;
+  display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.22);
+}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+
+#app{position:fixed;inset:0;padding:62px 10px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:2}
+.top-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(255,253,246,.95);border-radius:18px;padding:6px 10px;
+  box-shadow:0 3px 0 rgba(20,52,59,.15);border:2px solid #f0dc9e;flex:none;
+}
+.islands{display:flex;flex-wrap:wrap;gap:6px}
+.pill{
+  border-radius:999px;padding:4px 13px;min-height:34px;font-weight:800;font-size:14px;
+  background:#e7f4f5;border:2px solid #b9dade;color:var(--ink);
+}
+.pill.cur{background:var(--sea);border-color:var(--sea-d);color:#fff}
+.stats-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.streak{padding:3px 11px;border-radius:999px;background:#fff0c2;border:2px solid #e6a91b;font-weight:800;font-size:14px;color:#7a4b00}
+.prog-wrap{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px}
+.prog-track{width:110px;height:12px;border-radius:999px;background:#e4eef2;border:1.5px solid #c3d6dc;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--sea),var(--ok));transition:width .25s ease}
+
+.stage{
+  flex:1;min-height:0;background:var(--paper);
+  border-radius:22px;border:3px solid #f4d88c;box-shadow:0 6px 0 rgba(20,52,59,.18);
+  padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+}
+
+/* Active Word Spotlight Stage */
+.active-stage{
+  display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;
+  padding:12px 16px;border-radius:22px;
+  background:linear-gradient(135deg,#e9f8fc 0%,#fff7d6 100%);
+  border:3px dashed var(--sea);
+  position:relative;
+}
+.active-stage.no{border-color:var(--coral);background:#ffdcd4;animation:wobble .35s ease}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.stage-host{width:64px;height:76px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(20,52,59,.22))}
+.active-card{
+  display:flex;align-items:center;gap:14px;background:#fff;
+  padding:10px 20px;border-radius:20px;border:3px solid var(--sun);
+  box-shadow:0 5px 0 rgba(183,125,0,.22);
+}
+.active-card img{width:68px;height:68px;object-fit:contain}
+.active-word{font-size:clamp(26px,4.2vw,38px);font-weight:800;line-height:1.05}
+.active-ar{display:block;font-size:15.5px;color:#b83b24;font-weight:700}
+.big{
+  background:var(--sea);color:#fff;font-weight:800;font-size:15.5px;
+  border-radius:999px;padding:7px 18px;box-shadow:0 4px 0 var(--sea-d);
+}
+.big.sun{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--sun-d)}
+.big.coral{background:var(--coral);box-shadow:0 4px 0 var(--coral-d)}
+.kbd-hint{width:100%;text-align:center;font-size:12.5px;font-weight:700;color:#4a6773}
+
+/* Remaining Chips Tray */
+.tray{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:999px;background:#fff;border:2px solid #cbdce0;
+  font-weight:800;font-size:14px;box-shadow:0 2px 0 rgba(20,52,59,.1);
+}
+.chip img{width:24px;height:24px;object-fit:contain}
+.chip.cur{background:var(--sun);border-color:var(--sun-d);transform:scale(1.06)}
+
+/* Two Illustrated Sound Chests */
+.chests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;flex:1;min-height:190px}
+.chest{
+  border-radius:24px;padding:12px;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  border:4px solid var(--sea);
+  background:linear-gradient(180deg,#e4f7f9 0%,#c7edf0 100%);
+  box-shadow:0 7px 0 var(--sea-d);
+  text-align:left;transition:transform .12s;
+}
+.chest.right{
+  border-color:var(--coral);
+  background:linear-gradient(180deg,#fff0ec 0%,#ffd7ce 100%);
+  box-shadow:0 7px 0 var(--coral-d);
+}
+.chest:hover:not(:disabled){transform:translateY(-3px)}
+.chest:active:not(:disabled){transform:translateY(2px)}
+.chest-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.chest-sym{
+  font-family:"Lalezar",sans-serif;font-size:clamp(30px,4.5vw,42px);line-height:1;
+  background:var(--sea);color:#fff;padding:4px 16px;border-radius:16px;
+  box-shadow:0 3px 0 var(--sea-d);
+}
+.chest.right .chest-sym{background:var(--coral);box-shadow:0 3px 0 var(--coral-d)}
+.chest-arrow{
+  font-size:13.5px;font-weight:800;color:#fff;background:rgba(20,52,59,.75);
+  padding:3px 10px;border-radius:999px;
+}
+.chest-items{
+  display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;
+  min-height:80px;flex:1;
+  background:rgba(255,255,255,.65);border-radius:16px;padding:8px;
+  border:2px dashed rgba(20,52,59,.18);
+}
+.mini-card{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#fff;border:2px solid var(--ok);border-radius:12px;
+  padding:4px 9px;font-weight:800;font-size:13.5px;color:#125934;
+  animation:popIn .26s cubic-bezier(.22,1.4,.36,1);
+}
+.mini-card img{width:24px;height:24px;object-fit:contain}
+@keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* Trophy Overlay */
+.sheet{
+  position:fixed;inset:0;background:rgba(11,74,80,.72);
+  display:grid;place-items:center;padding:16px;z-index:25;
+}
+.card{
+  background:var(--paper);border-radius:28px;padding:22px 26px;
+  width:min(460px,100%);text-align:center;
+  border:5px solid var(--sun);box-shadow:0 10px 0 rgba(20,52,59,.3);
+}
+.card img{width:96px;height:96px;object-fit:contain}
+.card h1{font-family:"Lalezar",sans-serif;font-weight:400;font-size:38px;margin:4px 0;color:var(--sea);line-height:1.05}
+.card p{margin:6px 0 14px;color:#4c666b;font-weight:700}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{width:100%;font-size:13.5px;min-height:40px;padding:5px 10px}
+  .ic,#pts{height:36px;min-height:36px}.ic{width:36px;font-size:16px}
+  #app{padding:92px 6px 8px}
+  .chests{grid-template-columns:1fr}
+  .stage-host{display:none}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts">⭐ <span id="ptsVal">0</span></div>
+    <button class="ic" id="hear" aria-label="Listen again">🔊</button>
+    <button class="ic" id="arBtn" aria-label="Toggle Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="sndBtn" aria-label="Toggle sound" aria-pressed="true">🎵</button>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+
+<div id="app">
+  <div class="top-bar">
+    <div class="islands" id="islandTabs"></div>
+    <div class="stats-row">
+      <span class="streak" id="streakEl">🔥 0</span>
+      <div class="prog-wrap">
+        <span id="progLbl">0/10</span>
+        <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      </div>
+      <button type="button" class="pill" id="resetBtn">↺ Reset</button>
+    </div>
+  </div>
+  <main class="stage" id="stage"></main>
+</div>
+
+<div class="sheet" id="winSheet" hidden>
+  <div class="card">
+    <img id="winMascot" src="/assets/mascots/amine-celebrate.png" alt="Celebration">
+    <h1>Fantastic! 🎉</h1>
+    <p id="winMsg">You sorted all 10 words!</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button type="button" class="big" id="nextPairBtn">Next Sound Pair →</button>
+      <button type="button" class="big sun" id="replayBtn">Play Again ↺</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICO = '/assets/icons/';
+const MASCOT = '/assets/mascots/';
+const WORD_META = {
+  garage:{ico:'custom_garage.png',ar:'مرآب'},
+  usually:{ico:'calendar.png',ar:'عادةً'},
+  treasure:{ico:'reward_best_effort.png',ar:'كنز'},
+  measure:{ico:'ruler.png',ar:'يقيس'},
+  Indonesia:{ico:'desert_island.png',ar:'إندونيسيا'},
+  job:{ico:'custom_builder.png',ar:'مهنة'},
+  Japan:{ico:'flag_jp.png',ar:'اليابان'},
+  Egypt:{ico:'flag_eg.png',ar:'مصر'},
+  juice:{ico:'juice.png',ar:'عصير'},
+  luggage:{ico:'luggage.png',ar:'أمتعة'},
+  king:{ico:'trophy.png',ar:'ملك'},
+  wing:{ico:'bird.png',ar:'جناح'},
+  thing:{ico:'box.png',ar:'شيء'},
+  song:{ico:'music.png',ar:'أغنية'},
+  playing:{ico:'ball.png',ar:'يلعب'},
+  sin:{ico:'cross_mark.png',ar:'خطأ'},
+  kin:{ico:'father.png',ar:'أقارب'},
+  ban:{ico:'stop_sign.png',ar:'يمنع'},
+  sun:{ico:'sun.png',ar:'شمس'},
+  ten:{ico:'star.png',ar:'عشرة'},
+  young:{ico:'baby.png',ar:'صغير'},
+  you:{ico:'person_raising_hand.png',ar:'أنت'},
+  year:{ico:'calendar.png',ar:'سنة'},
+  uniform:{ico:'custom_pilot.png',ar:'زيّ موحّد'},
+  'yo-yo':{ico:'yoyo.png',ar:'يويو'},
+  what:{ico:'badge_quiz_time.png',ar:'ماذا'},
+  water:{ico:'water_wave.png',ar:'ماء'},
+  window:{ico:'window.png',ar:'نافذة'},
+  woman:{ico:'woman_teacher.png',ar:'امرأة'},
+  where:{ico:'world_map.png',ar:'أين'},
+};
+
+const GROUPS = [
+  {
+    id:'zh-dz', title:'/ʒ/ vs /dʒ/ · Jobs',
+    leftSymbol:'/ʒ/', rightSymbol:'/dʒ/',
+    leftTip:'Soft buzzing sound (jour)', rightTip:'Strong sound (جمل)',
+    words:['treasure','juice','Egypt','usually','Indonesia','Japan','luggage','job','garage','measure'],
+    left:['treasure','usually','Indonesia','garage','measure'],
+    right:['juice','Egypt','Japan','luggage','job']
+  },
+  {
+    id:'ng-n', title:'/ŋ/ vs /n/ · Hobbies',
+    leftSymbol:'/ŋ/', rightSymbol:'/n/',
+    leftTip:'Nose sound, no “g”!', rightTip:'Tip of tongue behind teeth',
+    words:['wing','sun','kin','king','song','ban','sin','ten','thing','playing'],
+    left:['wing','king','song','thing','playing'],
+    right:['sun','kin','ban','sin','ten']
+  },
+  {
+    id:'j-w', title:'/j/ vs /w/ · My Town',
+    leftSymbol:'/j/', rightSymbol:'/w/',
+    leftTip:'Smile! (يد)', rightTip:'Round lips! (ولد)',
+    words:['water','young','year','what','yo-yo','window','woman','uniform','where','you'],
+    left:['young','year','yo-yo','uniform','you'],
+    right:['water','what','window','woman','where']
+  }
+];
+
+const params = new URLSearchParams(location.search);
+let state = {
+  who: params.get('who') === '1' ? 1 : 0,
+  gIdx: 0,
+  picked: GROUPS[0].words[0],
+  sortedL: [],
+  sortedR: [],
+  streak: 0,
+  ar: true,
+  snd: true,
+  stars: 0,
+  mastered: {},
+  lastEn: 'Sort all 10 words into the right sound chest!',
+  lastAr: 'صنّف الكلمات العشر في صندوق الصوت الصحيح!',
+};
+
+try {
+  const s = JSON.parse(localStorage.getItem('douloud_pronun_v1') || '{}');
+  if (s && typeof s === 'object') state.mastered = s;
+  state.stars = Object.keys(state.mastered).length;
+} catch {}
+
+let ac = null;
+const fxCanvas = document.getElementById('fx'), fxc = fxCanvas.getContext('2d');
+let particles = [];
+function resizeFx(){ fxCanvas.width = innerWidth; fxCanvas.height = innerHeight; }
+addEventListener('resize', resizeFx); resizeFx();
+function confetti(x=innerWidth/2,y=innerHeight/2,n=32){
+  const cols=['#ffc21f','#e8452f','#0f8f96','#1f9d5b','#ff70a6','#60a5fa'];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=4+Math.random()*9;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,r:5+Math.random()*5,c:cols[i%cols.length],life:65+Math.random()*25,rot:Math.random()*6});
+  }
+}
+(function tick(){
+  fxc.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  particles = particles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.26;p.rot+=0.15;p.life--;
+    fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.rot);fxc.globalAlpha=Math.max(0,p.life/70);
+    fxc.fillStyle=p.c;fxc.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.7);fxc.restore();
+    return p.life>0;
+  });
+  requestAnimationFrame(tick);
+})();
+
+function tone(freq,dur=0.14,type='triangle',vol=0.14){
+  if(!state.snd)return;
+  try{
+    if(!ac) ac = new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended') ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+  }catch{}
+}
+const sfxOk=()=>{tone(660,.11);setTimeout(()=>tone(990,.2,'sine'),95);};
+const sfxNo=()=>tone(185,.24,'square',0.08);
+const sfxTap=()=>tone(520,.07,'triangle',0.09);
+const sfxWin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',0.16),i*105));
+
+function speakWord(w, rate=0.84){
+  if(!state.snd || !w)return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(w);
+    u.lang='en-GB'; u.rate=rate; u.pitch = state.who===1 ? 1.15 : 1.0;
+    speechSynthesis.speak(u);
+  }catch{}
+}
+
+function setSay(en,ar,cls=''){
+  state.lastEn=en; state.lastAr=ar||'';
+  const el=document.getElementById('say');
+  el.className=cls;
+  el.innerHTML = en + (state.ar && ar ? `<span lang="ar">${ar}</span>` : '');
+}
+
+function markMastered(key){
+  if(state.mastered[key])return;
+  state.mastered[key]=true;
+  state.stars=Object.keys(state.mastered).length;
+  document.getElementById('ptsVal').textContent=state.stars;
+  try{localStorage.setItem('douloud_pronun_v1',JSON.stringify(state.mastered));}catch{}
+  try{window.parent.postMessage({type:'douloud-pronun-progress',key},window.location.origin);}catch{}
+}
+
+function resetGroup(i=state.gIdx){
+  state.gIdx=i;
+  state.sortedL=[]; state.sortedR=[]; state.streak=0;
+  state.picked=GROUPS[i].words[0];
+  document.getElementById('winSheet').hidden=true;
+  setSay(`Sort "${GROUPS[i].title}" — use ← or → keys or tap a chest!`, 'صنّف الكلمات العشر في الصندوق الصحيح!');
+  render();
+}
+
+function place(side){
+  if(!state.picked)return;
+  const g=GROUPS[state.gIdx];
+  const ok = side==='left' ? g.left.includes(state.picked) : g.right.includes(state.picked);
+  if(ok){
+    sfxOk(); speakWord(state.picked);
+    if(side==='left') state.sortedL.push(state.picked); else state.sortedR.push(state.picked);
+    markMastered(`cls:${state.picked}`);
+    state.streak++;
+    confetti(side==='left'?innerWidth*0.28:innerWidth*0.72, innerHeight*0.62, 16);
+    const used = new Set([...state.sortedL,...state.sortedR]);
+    state.picked = g.words.find(w=>!used.has(w)) || null;
+    if(!state.picked){
+      sfxWin(); confetti(innerWidth/2, innerHeight/2, 50);
+      markMastered(`cls-set:${g.id}`);
+      setSay(`Amazing! You sorted all 10 words in ${g.title}!`, 'رائع! صنّفت جميع الكلمات العشر بنجاح!', 'yes');
+      document.getElementById('winMascot').src = `${MASCOT}${state.who===1?'lina':'amine'}-celebrate.png`;
+      document.getElementById('winMsg').textContent = `You sorted all 10 words in ${g.title}!`;
+      document.getElementById('winSheet').hidden = false;
+    } else {
+      setSay(`Great job! Now try "${state.picked}"!`, 'أحسنت! جرّب الكلمة التالية!', 'yes');
+    }
+  } else {
+    state.streak=0; sfxNo();
+    speakWord(state.picked, 0.58);
+    setSay(`Listen again to "${state.picked}" and try the other chest!`, 'استمع مجدداً وجرّب الصندوق الآخر!', 'no');
+    const st = document.getElementById('activeStage');
+    if(st){ st.classList.remove('no'); void st.offsetWidth; st.classList.add('no'); }
+  }
+  render();
+}
+
+function render(){
+  const g=GROUPS[state.gIdx];
+  const host=state.who===1?'lina':'amine';
+  document.getElementById('ptsVal').textContent=state.stars;
+  document.getElementById('streakEl').textContent=`🔥 ${state.streak}`;
+  const done=state.sortedL.length+state.sortedR.length;
+  document.getElementById('progLbl').textContent=`${done}/${g.words.length}`;
+  document.getElementById('progFill').style.width=`${Math.round(done/g.words.length*100)}%`;
+
+  const it=document.getElementById('islandTabs');
+  it.innerHTML=GROUPS.map((gr,i)=>`<button type="button" class="pill${i===state.gIdx?' cur':''}" data-g="${i}">${gr.title}</button>`).join('');
+  it.querySelectorAll('button').forEach(b=>b.onclick=()=>{ sfxTap(); resetGroup(Number(b.dataset.g)); });
+
+  const used=new Set([...state.sortedL,...state.sortedR]);
+  const rem=g.words.filter(w=>!used.has(w));
+  const pm=state.picked ? (WORD_META[state.picked]||{ico:'sparkles.png',ar:''}) : null;
+
+  const stage=document.getElementById('stage');
+  stage.innerHTML=`
+    ${state.picked ? `
+      <div class="active-stage" id="activeStage">
+        <img class="stage-host" src="${MASCOT}${host}-point.png" alt="">
+        <div class="active-card">
+          <img src="${ICO}${pm.ico}" alt="">
+          <div>
+            <div class="active-word">${state.picked}</div>
+            ${state.ar && pm.ar ? `<span class="active-ar" lang="ar">${pm.ar}</span>` : ''}
+          </div>
+        </div>
+        <button type="button" class="big sun" id="listenCur">🔊 Listen</button>
+        <div class="kbd-hint">Tap a chest below or press ← Left / → Right · Space to replay</div>
+      </div>
+    ` : ''}
+
+    <div class="tray">
+      ${rem.map(w=>{
+        const m=WORD_META[w]||{ico:'sparkles.png'};
+        return `<button type="button" class="chip${w===state.picked?' cur':''}" data-w="${w}">
+          <img src="${ICO}${m.ico}" alt=""><span>${w}</span>
+        </button>`;
+      }).join('')}
+    </div>
+
+    <div class="chests">
+      <button type="button" class="chest" id="chestL" ${!state.picked?'disabled':''}>
+        <div class="chest-head">
+          <span class="chest-sym">${g.leftSymbol}</span>
+          <span class="chest-arrow">← Drop Here</span>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#204c52">${g.leftTip}</div>
+        <div class="chest-items">
+          ${state.sortedL.map(w=>{
+            const m=WORD_META[w]||{ico:'sparkles.png'};
+            return `<span class="mini-card"><img src="${ICO}${m.ico}" alt="">${w}</span>`;
+          }).join('')}
+        </div>
+      </button>
+
+      <button type="button" class="chest right" id="chestR" ${!state.picked?'disabled':''}>
+        <div class="chest-head">
+          <span class="chest-sym">${g.rightSymbol}</span>
+          <span class="chest-arrow">Drop Here →</span>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#6e2618">${g.rightTip}</div>
+        <div class="chest-items">
+          ${state.sortedR.map(w=>{
+            const m=WORD_META[w]||{ico:'sparkles.png'};
+            return `<span class="mini-card"><img src="${ICO}${m.ico}" alt="">${w}</span>`;
+          }).join('')}
+        </div>
+      </button>
+    </div>
+  `;
+
+  if(state.picked){
+    document.getElementById('listenCur').onclick=()=>{ sfxTap(); speakWord(state.picked); };
+  }
+  stage.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    sfxTap(); state.picked=b.dataset.w; speakWord(state.picked); render();
+  });
+  document.getElementById('chestL').onclick=()=>place('left');
+  document.getElementById('chestR').onclick=()=>place('right');
+}
+
+document.getElementById('resetBtn').onclick=()=>{ sfxTap(); resetGroup(state.gIdx); };
+document.getElementById('replayBtn').onclick=()=>{ sfxTap(); resetGroup(state.gIdx); };
+document.getElementById('nextPairBtn').onclick=()=>{ sfxTap(); resetGroup((state.gIdx+1)%GROUPS.length); };
+document.getElementById('hear').onclick=()=>{ sfxTap(); if(state.picked) speakWord(state.picked); };
+document.getElementById('arBtn').onclick=(e)=>{ state.ar=!state.ar; e.currentTarget.setAttribute('aria-pressed',state.ar); sfxTap(); setSay(state.lastEn,state.lastAr); render(); };
+document.getElementById('sndBtn').onclick=(e)=>{ state.snd=!state.snd; e.currentTarget.setAttribute('aria-pressed',state.snd); sfxTap(); };
+
+window.addEventListener('keydown', (e)=>{
+  if(!state.picked)return;
+  if(e.key==='ArrowLeft'){ e.preventDefault(); place('left'); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); place('right'); }
+  else if(e.key===' '){ e.preventDefault(); speakWord(state.picked); }
+});
+
+window.addEventListener('message', (e)=>{
+  if(e.origin!==window.location.origin)return;
+  if(e.data && e.data.type==='douloud-companion'){
+    state.who = e.data.who===1 ? 1 : 0;
+    render();
+  }
+});
+
+setSay(state.lastEn, state.lastAr);
+render();
+</script>
+</body>
+</html>

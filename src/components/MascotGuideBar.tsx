@@ -1,7 +1,8 @@
 import React from 'react';
 import { SpeakerId } from '../data/activityIntros';
+import { sfx, speak } from '../utils/audio';
+import { useCompanion } from '../utils/companion';
 import { CharacterMascot, MascotMood } from './CharacterMascot';
-import { SpeakerIcon } from './FairSprites';
 
 interface MascotGuideBarProps {
   speaker: SpeakerId;
@@ -15,80 +16,81 @@ interface MascotGuideBarProps {
   onReplay: () => void;
 }
 
+/**
+ * Voice-only bottom-right companion switcher:
+ * Shows the user's chosen character (Lina or Amine) with live lip-sync.
+ * Clicking switches immediately between Lina and Amine at any point in the adventure!
+ */
 export const MascotGuideBar: React.FC<MascotGuideBarProps> = ({
-  speaker,
-  mood = 'wave',
-  en,
-  ar,
-  reactionKey = 0,
-  compact = false,
   onTapGirl,
   onTapBoy,
-  onReplay,
 }) => {
-  const mascotHeight = compact ? 46 : 54;
-  const girlMood: MascotMood = speaker === 'girl' ? mood : 'proud';
-  const boyMood: MascotMood = speaker === 'boy' ? mood : 'proud';
+  const [companion, , toggleCompanion] = useCompanion();
+  const otherLabel = companion === 'girl' ? 'Amine' : 'Lina';
+  const currentLabel = companion === 'girl' ? 'Lina' : 'Amine';
 
   return (
-    <div
-      className={`mascot-guide-bar${compact ? ' compact' : ''}`}
-      role="region"
-      aria-label="Lina and Amine activity guides"
-    >
+    <div className="guide-mini-dock" role="region" aria-label="Active companion switcher">
       <button
         type="button"
-        className={`guide-actor-btn left${speaker === 'girl' ? ' active' : ''}`}
-        onClick={onTapGirl}
-        aria-label="Lina guide — tap to listen"
+        className={`companion-corner-btn ${companion}`}
+        onClick={() => {
+          const next = toggleCompanion();
+          if (next === 'girl') onTapGirl();
+          else onTapBoy();
+        }}
+        aria-label={`${currentLabel} — click to switch to ${otherLabel}`}
+        title={`${currentLabel} ⇄ ${otherLabel}`}
       >
         <CharacterMascot
-          character="girl"
-          mood={girlMood}
-          look="right"
-          autoLipSync={speaker === 'girl'}
-          reactionKey={speaker === 'girl' ? reactionKey : 0}
-          interactive
-          height={mascotHeight}
+          character={companion}
+          variant="portrait"
+          autoLipSync
+          height={52}
         />
-        <span className="guide-actor-tag lina">Lina</span>
+        <span className={`companion-corner-tag ${companion}`}>
+          {currentLabel} <span aria-hidden="true">⇄</span>
+        </span>
       </button>
+    </div>
+  );
+};
 
+/**
+ * Standalone bottom-right companion switcher for screens without MascotGuideBar
+ * (e.g., QuizScreen & ResultScreen).
+ */
+export const CompanionSwitchCorner: React.FC = () => {
+  const [companion, , toggleCompanion] = useCompanion();
+  const otherLabel = companion === 'girl' ? 'Amine' : 'Lina';
+  const currentLabel = companion === 'girl' ? 'Lina' : 'Amine';
+
+  return (
+    <div className="guide-mini-dock" role="region" aria-label="Active companion switcher">
       <button
         type="button"
-        className={`guide-speech-bubble ${speaker}`}
-        onClick={onReplay}
-        aria-live="polite"
-        aria-label="Replay guide message"
-      >
-        <div className="guide-bubble-head">
-          <span className={`guide-speaker-pill ${speaker}`}>
-            {speaker === 'girl' ? 'Lina' : 'Amine'}
-          </span>
-          <span className="guide-replay-ico" aria-hidden="true">
-            <SpeakerIcon size={15} waves={1} />
-          </span>
-        </div>
-        <span className="guide-bubble-en">{en}</span>
-        {ar && <small className="guide-bubble-ar ar">{ar}</small>}
-      </button>
-
-      <button
-        type="button"
-        className={`guide-actor-btn right${speaker === 'boy' ? ' active' : ''}`}
-        onClick={onTapBoy}
-        aria-label="Amine guide — tap to listen"
+        className={`companion-corner-btn ${companion}`}
+        onClick={() => {
+          sfx.greet();
+          const next = toggleCompanion();
+          speak(
+            next === 'girl' ? "Hi, I'm Lina! Let's continue!" : "Hi, I'm Amine! Let's continue!",
+            0.86,
+            next
+          );
+        }}
+        aria-label={`${currentLabel} — click to switch to ${otherLabel}`}
+        title={`${currentLabel} ⇄ ${otherLabel}`}
       >
         <CharacterMascot
-          character="boy"
-          mood={boyMood}
-          look="left"
-          autoLipSync={speaker === 'boy'}
-          reactionKey={speaker === 'boy' ? reactionKey : 0}
-          interactive
-          height={mascotHeight}
+          character={companion}
+          variant="portrait"
+          autoLipSync
+          height={52}
         />
-        <span className="guide-actor-tag amine">Amine</span>
+        <span className={`companion-corner-tag ${companion}`}>
+          {currentLabel} <span aria-hidden="true">⇄</span>
+        </span>
       </button>
     </div>
   );

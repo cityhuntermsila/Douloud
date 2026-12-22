@@ -1,70 +1,143 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SpeakerId, WRITING_TAB_INTROS } from '../data/activityIntros';
-import {
-  CARDS_5AP,
-  DICTATION_5AP,
-  MISTAKES_5AP,
-  PUNCTUATION_5AP,
-  REORDER_5AP,
-  SEPARATE_5AP,
-  WRITING_CHECKLIST_5AP,
-} from '../data/workbook5ap';
+import { useCompanion } from '../utils/companion';
 import { sfx, speak, stopSpeaking } from '../utils/audio';
 import { loadWritingProgress, saveWritingProgress } from '../utils/storage';
 import { MascotMood } from './CharacterMascot';
-import { SpeakerIcon } from './FairSprites';
 import { MascotGuideBar } from './MascotGuideBar';
 
 type WTab = 'reorder' | 'punctuation' | 'separate' | 'mistakes' | 'cards' | 'dictation';
 
-function normSpace(s: string): string {
-  return s.trim().replace(/\s+/g, ' ');
-}
+const WRITING_APPS: Record<
+  WTab,
+  {
+    label: string;
+    badge: string;
+    barIcon: string;
+    barTitle: string;
+    barAr: string;
+    src: string;
+    iframeTitle: string;
+  }
+> = {
+  reorder: {
+    label: '1. Reorder',
+    badge: 'badge_word_games',
+    barIcon: '🚂',
+    barTitle: 'Sentence Train Builder',
+    barAr: 'قطار ترتيب الكلمات',
+    src: '/games/writing-reorder.html',
+    iframeTitle: 'Sentence Train Reorder Studio',
+  },
+  punctuation: {
+    label: '2. Capitals & ? .',
+    badge: 'badge_grammar',
+    barIcon: '🔤',
+    barTitle: 'Capital & Punctuation Stamps',
+    barAr: 'ورشة الحروف الكبيرة والترقيم',
+    src: '/games/writing-punctuation.html',
+    iframeTitle: 'Capital and Punctuation Stamp Workshop',
+  },
+  separate: {
+    label: '3. Separate',
+    badge: 'badge_spelling',
+    barIcon: '✂️',
+    barTitle: 'Scissor Snip Arcade',
+    barAr: 'لعبة فصل الكلمات بالمقص',
+    src: '/games/writing-separate.html',
+    iframeTitle: 'Scissor Snip Word Separation Arcade',
+  },
+  mistakes: {
+    label: '4. Mistakes',
+    badge: 'badge_homework',
+    barIcon: '🔍',
+    barTitle: 'Grammar Detective',
+    barAr: 'مفتّش الأخطاء النحوية',
+    src: '/games/writing-mistakes.html',
+    iframeTitle: 'Grammar Detective Mistake Finder',
+  },
+  cards: {
+    label: '5. Cards',
+    badge: 'badge_flashcards',
+    barIcon: '🪪',
+    barTitle: '5AP Passport & Paragraph',
+    barAr: 'استوديو البطاقة والفقرة',
+    src: '/games/writing-cards.html',
+    iframeTitle: '5AP Passport and Paragraph Studio',
+  },
+  dictation: {
+    label: '6. Dictation',
+    badge: 'badge_dictation',
+    barIcon: '📻',
+    barTitle: 'Radio Dictation Booth',
+    barAr: 'استوديو الإملاء الإذاعي',
+    src: '/games/writing-dictation.html',
+    iframeTitle: 'Radio Dictation Booth Studio',
+  },
+};
 
 export const WritingLab5AP: React.FC = () => {
   const [tab, setTab] = useState<WTab>('reorder');
-  const [idx, setIdx] = useState(0);
+  const [embedFullscreen, setEmbedFullscreen] = useState(false);
   const [progress, setProgress] = useState<Record<string, number>>(loadWritingProgress);
+  const [companion] = useCompanion();
+  const [seedWho, setSeedWho] = useState<number>(() => (companion === 'boy' ? 0 : 1));
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
-  // Shared typed state
-  const [typed, setTyped] = useState('');
-  const [showHint, setShowHint] = useState(false);
-  const [solved, setSolved] = useState(false);
-
-  // Reorder state
-  const [pickedIds, setPickedIds] = useState<number[]>([]);
-
-  // Card paragraph state
-  const [cardDraft, setCardDraft] = useState('');
-  const [checkedBoxes, setCheckedBoxes] = useState<Record<number, boolean>>({});
-
-  // Slow speed for Dictation
-  const [slowMode, setSlowMode] = useState(false);
-
-  const [activeSpeaker, setActiveSpeaker] = useState<SpeakerId>('girl');
+  const [activeSpeaker, setActiveSpeaker] = useState<SpeakerId>(companion);
   const [mascotMood, setMascotMood] = useState<MascotMood>('wave');
   const [mascotSeq, setMascotSeq] = useState(0);
   const [feedback, setFeedback] = useState<{ en: string; ar: string }>({
-    en: WRITING_TAB_INTROS.reorder.girl.en,
-    ar: WRITING_TAB_INTROS.reorder.girl.ar,
+    en: WRITING_TAB_INTROS.reorder[companion].en,
+    ar: WRITING_TAB_INTROS.reorder[companion].ar,
   });
+
+  const activeApp = WRITING_APPS[tab];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && embedFullscreen) setEmbedFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [embedFullscreen]);
 
   useEffect(() => {
     const pair = WRITING_TAB_INTROS[tab];
-    const def = pair.defaultSpeaker;
-    const line = pair[def];
-    setActiveSpeaker(def);
+    const line = pair[companion];
+    setActiveSpeaker(companion);
     setMascotMood(line.mood);
     setMascotSeq((n) => n + 1);
     setFeedback({ en: line.en, ar: line.ar });
-    const tid = window.setTimeout(() => {
-      speak(line.en, 0.86, def);
-    }, 150);
-    return () => {
-      window.clearTimeout(tid);
-      stopSpeaking();
-    };
+    setEmbedFullscreen(false);
+    stopSpeaking();
+    return undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
+
+  useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'douloud-companion', who: companion === 'boy' ? 0 : 1 },
+      window.location.origin
+    );
+  }, [companion, tab]);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'douloud-writing-progress' && typeof e.data.key === 'string') {
+        const key = e.data.key;
+        setProgress((prev) => {
+          if ((prev[key] || 0) >= 3) return prev;
+          const next = { ...prev, [key]: 3 };
+          saveWritingProgress(next);
+          return next;
+        });
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
 
   const presentWritingSpeaker = (who: SpeakerId) => {
     sfx.greet();
@@ -76,378 +149,62 @@ export const WritingLab5AP: React.FC = () => {
     speak(line.en, 0.86, who);
   };
 
-  const itemCount = useMemo(() => {
-    switch (tab) {
-      case 'reorder': return REORDER_5AP.length;
-      case 'punctuation': return PUNCTUATION_5AP.length;
-      case 'separate': return SEPARATE_5AP.length;
-      case 'mistakes': return MISTAKES_5AP.length;
-      case 'cards': return CARDS_5AP.length;
-      case 'dictation': return DICTATION_5AP.length;
-    }
-  }, [tab]);
-
-  const safeIdx = Math.min(idx, itemCount - 1);
-
-  const switchItem = (nextTab: WTab, nextIdx: number) => {
-    stopSpeaking();
-    setTab(nextTab);
-    setIdx(nextIdx);
-    setTyped('');
-    setShowHint(false);
-    setSolved(false);
-    setPickedIds([]);
-    setCardDraft('');
-    setMascotMood('thinking');
-  };
-
-  const markSolved = (key: string, sentenceToSpeak: string) => {
-    setSolved(true);
-    setMascotMood('celebrate');
-    setMascotSeq((n) => n + 1);
-    sfx.win();
-    speak(sentenceToSpeak, slowMode ? 0.58 : 0.84);
-    setProgress((prev) => {
-      if ((prev[key] || 0) >= 3) return prev;
-      const next = { ...prev, [key]: 3 };
-      saveWritingProgress(next);
-      return next;
-    });
-    setFeedback({ en: `Excellent! "${sentenceToSpeak}"`, ar: 'عمل رائع! إجابة صحيحة.' });
-  };
-
-  const handleCheckReorder = () => {
-    const item = REORDER_5AP[safeIdx];
-    const built = pickedIds
-      .map((i) => item.tokens[i])
-      .join(' ')
-      .replace(/\s+([.,?!])/g, '$1');
-    if (built === item.answer) {
-      markSolved(`reo:${safeIdx}`, item.answer);
-    } else {
-      sfx.no();
-      setMascotMood('encourage');
-      setMascotSeq((n) => n + 1);
-      setFeedback({ en: 'Check word order, capital letter, and punctuation!', ar: 'تحقق من ترتيب الكلمات وعلامة الترقيم!' });
-    }
-  };
-
-  const handleCheckTyped = (e: React.FormEvent, expected: string, keyPrefix: string) => {
-    e.preventDefault();
-    if (solved) return;
-    const clean = normSpace(typed);
-    if (!clean) return;
-    if (clean === expected) {
-      markSolved(`${keyPrefix}:${safeIdx}`, expected);
-    } else {
-      sfx.no();
-      setMascotMood('encourage');
-      setMascotSeq((n) => n + 1);
-      if (clean.toLowerCase() === expected.toLowerCase()) {
-        setFeedback({ en: 'Check capital letters and punctuation!', ar: 'تحقق من الحروف الكبيرة والترقيم!' });
-      } else {
-        setFeedback({ en: 'Not quite — listen or tap Hint to compare!', ar: 'حاول مجدداً أو استمع إلى الجملة!' });
-      }
-    }
-  };
-
-  const currentReorder = REORDER_5AP[safeIdx];
-  const currentPunc = PUNCTUATION_5AP[safeIdx];
-  const currentSep = SEPARATE_5AP[safeIdx];
-  const currentMistake = MISTAKES_5AP[safeIdx];
-  const currentCard = CARDS_5AP[safeIdx];
-  const currentDict = DICTATION_5AP[safeIdx];
-
   return (
     <section className="scr wlab-scr" aria-label="Writing Lab 5AP">
       <div className="top wlab-top">
         <div className="pronun-mode-bar wlab-tabs" role="tablist" aria-label="Writing tasks">
-          {(
-            [
-              ['reorder', '1. Reorder'],
-              ['punctuation', '2. Capitals & ? .'],
-              ['separate', '3. Separate'],
-              ['mistakes', '4. Mistakes'],
-              ['cards', '5. Cards'],
-              ['dictation', '6. Dictation'],
-            ] as Array<[WTab, string]>
-          ).map(([tId, label]) => (
-            <button
-              key={tId}
-              type="button"
-              role="tab"
-              aria-selected={tab === tId}
-              className={`pronun-mode-btn${tab === tId ? ' cur' : ''}`}
-              onClick={() => {
-                sfx.tap();
-                switchItem(tId, 0);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="trace-ribbon wlab-ribbon" role="tablist" aria-label="Exercise number">
-          {Array.from({ length: itemCount }, (_, i) => {
-            const prefix = tab === 'reorder' ? 'reo' : tab === 'punctuation' ? 'pun' : tab === 'separate' ? 'sep' : tab === 'mistakes' ? 'err' : tab === 'cards' ? 'crd' : 'dic';
-            const done = Boolean(progress[`${prefix}:${i}`]);
+          {(['reorder', 'punctuation', 'separate', 'mistakes', 'cards', 'dictation'] as WTab[]).map((tId) => {
+            const app = WRITING_APPS[tId];
             return (
               <button
-                key={i}
+                key={tId}
                 type="button"
                 role="tab"
-                aria-selected={i === safeIdx}
-                className={`trace-pill${i === safeIdx ? ' cur' : ''}${done ? ' done' : ''}`}
+                aria-selected={tab === tId}
+                className={`pronun-mode-btn${tab === tId ? ' cur' : ''}`}
                 onClick={() => {
                   sfx.tap();
-                  switchItem(tab, i);
+                  setSeedWho(companion === 'boy' ? 0 : 1);
+                  setTab(tId);
                 }}
               >
-                <span>{i + 1}</span>
+                <img src={`/assets/icons/${app.badge}.png?v=5`} alt="" className="tab-badge-ico" draggable={false} />
+                <span>{app.label}</span>
               </button>
             );
           })}
         </div>
+
+        <span className="practice-done-chip">⭐ {Object.keys(progress).length}</span>
       </div>
 
-      <div className="panel wlab-panel">
-        <div className="wlab-body">
-          {/* 1. REORDER */}
-          {tab === 'reorder' && currentReorder && (
-            <div className="wlab-order-area">
-              <div className="wlab-subhead">
-                <b>🧱 Reorder the words ({safeIdx + 1}/{REORDER_5AP.length})</b>
-                <button type="button" className="rb blue prac5-spk" onClick={() => speak(currentReorder.answer)} aria-label="Listen">
-                  <SpeakerIcon size={18} waves={1} />
-                </button>
-              </div>
-              <div className={`wlab-drop-zone${solved ? ' ok' : ''}`}>
-                {pickedIds.length === 0 ? (
-                  <span className="wlab-placeholder">Tap the word tiles in order...</span>
-                ) : (
-                  pickedIds.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="wlab-chip placed"
-                      disabled={solved}
-                      onClick={() => setPickedIds((p) => p.filter((x) => x !== id))}
-                    >
-                      {currentReorder.tokens[id]}
-                    </button>
-                  ))
-                )}
-              </div>
-              <div className="wlab-bank">
-                {currentReorder.tokens.map((tok, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="wlab-chip bank"
-                    disabled={solved || pickedIds.includes(i)}
-                    onClick={() => {
-                      sfx.tap();
-                      setPickedIds((p) => [...p, i]);
-                    }}
-                  >
-                    {tok}
-                  </button>
-                ))}
-              </div>
-              <div className="wlab-actions">
-                {!solved ? (
-                  <>
-                    <button type="button" className="go" disabled={pickedIds.length < currentReorder.tokens.length} onClick={handleCheckReorder}>Check ✓</button>
-                    <button type="button" className="go alt" onClick={() => setPickedIds([])}>Reset ↺</button>
-                  </>
-                ) : (
-                  <button type="button" className="go" onClick={() => switchItem('reorder', (safeIdx + 1) % REORDER_5AP.length)}>Next →</button>
-                )}
-              </div>
+      <div className="panel wlab-panel embed-panel">
+        <div className="sit5-embed-body">
+          <div className={`museum-embed-shell${embedFullscreen ? ' fullscreen' : ''}`}>
+            <div className="museum-embed-bar">
+              <span className="museum-embed-title">
+                {activeApp.barIcon} {activeApp.barTitle} · <span className="ar">{activeApp.barAr}</span>
+              </span>
+              <button
+                type="button"
+                className="museum-fs-btn"
+                onClick={() => {
+                  sfx.tap();
+                  setEmbedFullscreen((prev) => !prev);
+                }}
+              >
+                {embedFullscreen ? '← Back to Writing Lab' : '⛶ Fullscreen'}
+              </button>
             </div>
-          )}
-
-          {/* 2. PUNCTUATION & CAPITALS */}
-          {tab === 'punctuation' && currentPunc && (
-            <form className="wlab-dict-area" onSubmit={(e) => handleCheckTyped(e, currentPunc.answer, 'pun')}>
-              <div className="wlab-subhead">
-                <b>❓ Fix capital letters &amp; punctuation ({safeIdx + 1}/{PUNCTUATION_5AP.length}):</b>
-                <button type="button" className="wlab-peek-btn" onClick={() => setShowHint((h) => !h)}>
-                  {showHint ? 'Hide answer' : '👀 Hint'}
-                </button>
-              </div>
-              <div className="wlab-prompt-box">{currentPunc.raw}</div>
-              {showHint && <div className="wlab-peek-box">{currentPunc.answer}</div>}
-              <input
-                type="text"
-                className={`wlab-input${solved ? ' ok' : ''}`}
-                value={typed}
-                disabled={solved}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Type with capitals and . or ? ..."
-                spellCheck={false}
-              />
-              <div className="wlab-actions">
-                {!solved ? (
-                  <button type="submit" className="go" disabled={!typed.trim()}>Check ✓</button>
-                ) : (
-                  <button type="button" className="go" onClick={() => switchItem('punctuation', (safeIdx + 1) % PUNCTUATION_5AP.length)}>Next →</button>
-                )}
-              </div>
-            </form>
-          )}
-
-          {/* 3. SEPARATE WORDS */}
-          {tab === 'separate' && currentSep && (
-            <form className="wlab-dict-area" onSubmit={(e) => handleCheckTyped(e, currentSep.answer, 'sep')}>
-              <div className="wlab-subhead">
-                <b>✂️ Separate the joined words ({safeIdx + 1}/{SEPARATE_5AP.length}):</b>
-                <button type="button" className="wlab-peek-btn" onClick={() => setShowHint((h) => !h)}>
-                  {showHint ? 'Hide answer' : '👀 Hint'}
-                </button>
-              </div>
-              <div className="wlab-prompt-box">{currentSep.glued}</div>
-              {showHint && <div className="wlab-peek-box">{currentSep.answer}</div>}
-              <input
-                type="text"
-                className={`wlab-input${solved ? ' ok' : ''}`}
-                value={typed}
-                disabled={solved}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Write the sentence with spaces..."
-                spellCheck={false}
-              />
-              <div className="wlab-actions">
-                {!solved ? (
-                  <button type="submit" className="go" disabled={!typed.trim()}>Check ✓</button>
-                ) : (
-                  <button type="button" className="go" onClick={() => switchItem('separate', (safeIdx + 1) % SEPARATE_5AP.length)}>Next →</button>
-                )}
-              </div>
-            </form>
-          )}
-
-          {/* 4. CORRECT MISTAKES */}
-          {tab === 'mistakes' && currentMistake && (
-            <form className="wlab-dict-area" onSubmit={(e) => handleCheckTyped(e, currentMistake.answer, 'err')}>
-              <div className="wlab-subhead">
-                <b>🔍 Find and correct the mistake ({safeIdx + 1}/{MISTAKES_5AP.length}):</b>
-                <button type="button" className="wlab-peek-btn" onClick={() => setShowHint((h) => !h)}>
-                  {showHint ? 'Hide answer' : '👀 Hint'}
-                </button>
-              </div>
-              <div className="wlab-prompt-box wrong">{currentMistake.wrong}</div>
-              {showHint && <div className="wlab-peek-box">{currentMistake.answer}</div>}
-              <input
-                type="text"
-                className={`wlab-input${solved ? ' ok' : ''}`}
-                value={typed}
-                disabled={solved}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Write the corrected sentence..."
-                spellCheck={false}
-              />
-              <div className="wlab-actions">
-                {!solved ? (
-                  <button type="submit" className="go" disabled={!typed.trim()}>Check ✓</button>
-                ) : (
-                  <button type="button" className="go" onClick={() => switchItem('mistakes', (safeIdx + 1) % MISTAKES_5AP.length)}>Next →</button>
-                )}
-              </div>
-            </form>
-          )}
-
-          {/* 5. WRITE PARAGRAPH FROM CARD */}
-          {tab === 'cards' && currentCard && (
-            <div className="wlab-card-wrap">
-              <div className="wlab-card-left">
-                <b>🪪 {currentCard.title}</b>
-                <div className="wlab-card-table">
-                  {currentCard.fields.map((f) => (
-                    <div key={f.label} className="wlab-card-row">
-                      <span>{f.label}</span>
-                      <b>{f.value}</b>
-                    </div>
-                  ))}
-                </div>
-                <div className="wlab-checklist">
-                  <b>✅ Check your writing:</b>
-                  {WRITING_CHECKLIST_5AP.map((c, ci) => (
-                    <label key={ci}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(checkedBoxes[ci])}
-                        onChange={() => setCheckedBoxes((p) => ({ ...p, [ci]: !p[ci] }))}
-                      />
-                      <span>{c}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="wlab-card-right">
-                <p className="wlab-tpl">{currentCard.template}</p>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#6b5430' }}>{currentCard.goalPrompt}</span>
-                <textarea
-                  className="wlab-input sit5-textarea"
-                  value={cardDraft}
-                  onChange={(e) => setCardDraft(e.target.value)}
-                  placeholder="Write your completed paragraph here..."
-                />
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button type="button" className="wlab-peek-btn" onClick={() => setShowHint((h) => !h)}>
-                    {showHint ? 'Hide Model' : '👁️ Model Answer'}
-                  </button>
-                  <button type="button" className="rb blue prac5-spk" onClick={() => speak(currentCard.modelAnswer)} aria-label="Listen">
-                    <SpeakerIcon size={18} waves={2} />
-                  </button>
-                </div>
-                {showHint && <div className="wlab-peek-box">{currentCard.modelAnswer}</div>}
-              </div>
-            </div>
-          )}
-
-          {/* 6. DICTATION */}
-          {tab === 'dictation' && currentDict && (
-            <form className="wlab-dict-area" onSubmit={(e) => handleCheckTyped(e, currentDict, 'dic')}>
-              <div className="wlab-subhead">
-                <b>🎧 Dictation · Sentence {safeIdx + 1} / {DICTATION_5AP.length}</b>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <button type="button" className="rb blue prac5-spk" onClick={() => speak(currentDict, slowMode ? 0.56 : 0.84)} aria-label="Listen">
-                    <SpeakerIcon size={18} waves={2} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`pronun-speed-btn${slowMode ? ' slow' : ''}`}
-                    onClick={() => setSlowMode((s) => !s)}
-                  >
-                    {slowMode ? '🐢 Slow' : '🐇 Normal'}
-                  </button>
-                  <button type="button" className="wlab-peek-btn" onClick={() => setShowHint((h) => !h)}>
-                    {showHint ? 'Hide' : '👀 Hint'}
-                  </button>
-                </div>
-              </div>
-              {showHint && <div className="wlab-peek-box">{currentDict}</div>}
-              <input
-                type="text"
-                className={`wlab-input${solved ? ' ok' : ''}`}
-                value={typed}
-                disabled={solved}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Listen carefully and write the sentence..."
-                spellCheck={false}
-              />
-              <div className="wlab-actions">
-                {!solved ? (
-                  <button type="submit" className="go" disabled={!typed.trim()}>Check ✓</button>
-                ) : (
-                  <button type="button" className="go" onClick={() => switchItem('dictation', (safeIdx + 1) % DICTATION_5AP.length)}>Next →</button>
-                )}
-              </div>
-            </form>
-          )}
+            <iframe
+              key={tab}
+              ref={iframeRef}
+              src={`${activeApp.src}?who=${seedWho}&v=1`}
+              title={activeApp.iframeTitle}
+              className="museum-embed-frame"
+              allow="autoplay; fullscreen"
+            />
+          </div>
         </div>
 
         <div className="wlab-footer-guide">

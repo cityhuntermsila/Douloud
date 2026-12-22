@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Word Scramble — Sunny Harbour</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--sea:#0f8f96;--sun:#ffc21f;--wood:#8a5228;--soft:#4c666b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#62c9ef 0%,#b8ecfa 46%,#18a1a8 47%,#107c86 72%,#d69b5c 73%,#b5793c 100%);color:var(--ink);font:600 17px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+.big{background:var(--coral);color:#fff;font-weight:800;font-size:20px;line-height:1.1;border-radius:999px;padding:10px 26px;box-shadow:0 5px 0 #97250f}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #97250f}
+.big.alt{background:var(--sea);box-shadow:0 5px 0 #0a5b60}
+#bg,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{z-index:6}
+#hud{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
+#hud button{pointer-events:auto}
+#say{flex:1;max-width:580px;background:var(--paper);border-radius:20px 20px 20px 4px;padding:8px 15px;font-weight:800;font-size:19px;line-height:1.2;min-height:52px;box-shadow:0 5px 0 rgba(20,52,59,.2)}
+#say span{display:block;font-size:15.5px;font-weight:600;color:var(--soft);margin-top:2px}
+#say.no{background:#ffd9cf}#say.yes{background:#fff0a8}
+#btns{display:flex;gap:7px;margin-inline-start:auto}
+.ic{width:46px;height:46px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:22px;line-height:1;box-shadow:0 4px 0 rgba(20,52,59,.2)}
+.ic[aria-pressed=true]{background:var(--sun)}
+.ic svg{width:24px;height:24px}
+#pts{padding:0 14px;border-radius:24px;background:var(--ink);color:#fff;height:46px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+#pts svg{width:21px;height:21px}
+
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 14px 14px;gap:clamp(10px,2vh,16px);z-index:2}
+.top-meta{display:flex;align-items:center;gap:10px;background:rgba(255,253,246,.95);padding:4px 14px;border-radius:999px;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(20,52,59,.2)}
+.nav-mini{width:34px;min-height:34px;height:34px;border-radius:50%;background:#e6f3f2;font-weight:800;font-size:15px;display:grid;place-items:center}
+.nav-mini:hover{background:var(--sun)}
+.easel-row{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,26px);width:min(900px,100%)}
+#host{width:clamp(80px,12vw,130px);height:clamp(100px,16vw,158px);object-fit:contain;filter:drop-shadow(0 8px 12px rgba(20,52,59,.32));flex:none}
+.easel{background:#fffdf6;border:5px solid #c9924d;border-radius:26px;padding:12px 24px;display:flex;align-items:center;gap:16px;box-shadow:0 8px 0 #7a4b1f}
+.easel img{width:clamp(68px,11vw,98px);height:clamp(68px,11vw,98px);object-fit:contain;filter:drop-shadow(0 4px 6px rgba(20,52,59,.18))}
+.easel-info{text-align:left}
+.easel-info .ar{font-size:clamp(20px,3vw,28px);font-weight:800;color:#b83b24;margin:0}
+.easel-info small{color:var(--soft);font-weight:700;font-size:14px}
+.board{width:min(900px,100%);background:linear-gradient(180deg,#e9c28a,#d19e5c);border:4px solid #8a5228;border-radius:24px;padding:clamp(10px,2vw,16px);box-shadow:0 8px 0 #663b19;display:flex;flex-direction:column;align-items:center;gap:12px}
+.slots{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(5px,1vw,9px)}
+.slots.no{animation:wobble .35s ease}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.slot{width:clamp(34px,5.8vw,52px);height:clamp(42px,6.6vw,58px);border-radius:12px;background:#fffdf6;border:3px dashed #8a5228;display:grid;place-items:center;font-weight:800;font-size:clamp(20px,3.2vw,30px);color:var(--ink);transition:transform .16s ease,background .16s ease}
+.slot.filled{border-style:solid;border-color:#1f9d5b;background:#d8f7e3;color:#125934;transform:scale(1.06)}
+.bank{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.2vw,10px)}
+.tile{width:clamp(38px,6.2vw,56px);height:clamp(44px,6.8vw,60px);border-radius:14px;background:linear-gradient(180deg,#ffe17a,#ffc21f);border:3px solid #d49000;box-shadow:0 5px 0 #a36a00;font-weight:800;font-size:clamp(20px,3.2vw,30px);color:var(--ink);display:grid;place-items:center;transition:transform .12s ease,opacity .2s ease}
+.tile:hover:not(:disabled){transform:translateY(-3px);background:linear-gradient(180deg,#fff0a8,#ffd23e)}
+.tile:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #a36a00}
+.tile.used{opacity:.22;transform:scale(.88);pointer-events:none}
+.tile.hint{outline:4px solid #e8452f;animation:pulse .75s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:rgba(11,74,80,.72);overflow:auto;z-index:8}
+.card{background:var(--paper);border-radius:30px;padding:20px clamp(16px,3vw,34px) 24px;width:min(780px,100%);text-align:center;box-shadow:0 10px 0 rgba(20,52,59,.3);border:5px solid var(--sun)}
+.sheet h1,.sheet h2{font-family:"Lalezar","Baloo Bhaijaan 2",sans-serif;font-weight:400;line-height:1;margin:0;font-size:clamp(34px,6vw,52px);color:var(--sea)}
+.sheet h1 span,.sheet h2 span{display:inline-block;font-size:.66em;color:var(--coral)}
+.card p{margin:6px 0 12px;color:var(--soft);font-weight:600}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lv-btn{background:#eef6f5;border:3px solid #b8d8d6;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:17px;box-shadow:0 5px 0 #8fb7b5}
+.lv-btn:hover{background:#ffeaa0;border-color:var(--sun)}
+.lv-btn img{width:58px;height:58px;object-fit:contain}
+.lv-btn small{color:var(--soft);font-size:14px}
+.stars{display:flex;justify-content:center;gap:3px;margin-top:3px}.stars svg{width:22px;height:22px}
+#end .stars svg{width:54px;height:54px}
+#review{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:12px 0 14px}
+#review button{border-radius:16px;background:#eef6f5;padding:6px;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#review button:hover{background:#ffe48a}
+#review img{width:46px;height:46px;object-fit:contain}
+#review span{font-size:13px;color:var(--soft)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:8px;right:8px;top:8px}
+  #say{font-size:15.5px;flex:none;width:100%;min-height:46px;padding:6px 12px}
+  #say span{font-size:13.5px}
+  .ic,#pts{height:40px}.ic{width:40px;font-size:19px}
+  #stage{padding:110px 8px 12px;justify-content:flex-start;overflow:auto}
+  #host{display:none}
+  .levels{grid-template-columns:1fr}
+  .easel{padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<svg id="bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <circle cx="980" cy="110" r="52" fill="#fff3b8"/>
+  <g fill="#fff" opacity=".88">
+    <ellipse cx="260" cy="110" rx="64" ry="22"/><ellipse cx="240" cy="95" rx="30" ry="22"/><ellipse cx="282" cy="99" rx="26" ry="18"/>
+  </g>
+  <g transform="translate(820 330)">
+    <path d="M-46 0h96l-16 22h-64z" fill="#e8452f"/><rect x="-42" y="0" width="88" height="6" fill="#fff"/>
+    <path d="M4-4v-84q40 30 44 84z" fill="#fff"/><path d="M-4-4v-66q-30 30-34 66z" fill="#ffc21f"/>
+  </g>
+  <g fill="#5fd0cf" opacity=".7"><rect x="140" y="380" width="110" height="5" rx="2"/><rect x="520" y="420" width="130" height="5" rx="2"/></g>
+  <path d="M0 510H1200V530H0z" fill="#fff2cf" opacity=".5"/>
+  <g fill="#7a4b1f" opacity=".28"><rect x="0" y="555" width="1200" height="4"/><rect x="0" y="615" width="1200" height="4"/><rect x="0" y="670" width="1200" height="4"/></g>
+</svg>
+<svg id="fx" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts"></div>
+    <button class="ic" id="hintBtn" aria-label="Hint" title="Hint">💡</button>
+    <button class="ic" id="hear" aria-label="Listen again"></button>
+    <button class="ic" id="ar" aria-label="Show Arabic" aria-pressed="false">ع</button>
+    <button class="ic" id="snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ic" id="map" aria-label="Choose a level" title="Choose a level">
+      <svg viewBox="0 0 26 26"><path d="M13 24S4 15 4 9.5a9 9 0 0 1 18 0C22 15 13 24 13 24z" fill="#e8452f"/><circle cx="13" cy="9.5" r="3.6" fill="#fff"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="stage" hidden>
+  <div class="top-meta">
+    <button class="nav-mini" id="prev" aria-label="Previous">◀</button>
+    <span id="prog">Word 1 / 6</span>
+    <button class="nav-mini" id="nextMini" aria-label="Next">▶</button>
+  </div>
+  <div class="easel-row">
+    <img id="host" src="/assets/mascots/amine-idle.png" alt="">
+    <div class="easel">
+      <img id="pic" src="/assets/icons/custom_restaurant.png" alt="">
+      <div class="easel-info">
+        <p class="ar" id="wordAr" lang="ar"></p>
+        <small id="lenTxt"></small>
+      </div>
+    </div>
+  </div>
+  <div class="board">
+    <div class="slots" id="slots"></div>
+    <div class="bank" id="bank"></div>
+  </div>
+  <div class="actions">
+    <button class="big alt" id="nextBtn" hidden>Next word →</button>
+  </div>
+</main>
+
+<section class="sheet" id="start">
+  <div class="card">
+    <h1>Word Scramble <span lang="ar">ترتيب الحروف</span></h1>
+    <p>Tap the wooden letter tiles in order to build the English word!<span lang="ar">اضغط على حروف الخشب بالترتيب لتكوين الكلمة الإنجليزية!</span></p>
+    <div class="levels" id="levels"></div>
+  </div>
+</section>
+
+<section class="sheet" id="end" hidden>
+  <div class="card">
+    <div class="stars" id="est"></div>
+    <h2 id="eh"></h2>
+    <p id="ep"></p>
+    <div class="actions"><button class="big" id="nextLv"></button><button class="big alt" id="again">Play again</button></div>
+    <div id="review"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const WORDS=[
+  {g:0,a:'restaurant',ar:'مطعم',ico:'/assets/icons/custom_restaurant.png',l:['r','s','a','a','n','t','r','t','e','u']},
+  {g:1,a:'nurse',ar:'ممرّضة',ico:'/assets/icons/custom_nurse.png',l:['e','s','r','u','n']},
+  {g:2,a:'school',ar:'مدرسة',ico:'/assets/icons/custom_school.png',l:['l','s','c','o','h','o']},
+  {g:3,a:'reading',ar:'القراءة',ico:'/assets/icons/books.png',l:['e','g','n','d','i','a','r']},
+  {g:4,a:'Monday',ar:'الاثنين',ico:'/assets/icons/keycap_2.png',l:['o','d','a','M','n','y']},
+  {g:5,a:'colouring',ar:'التلوين',ico:'/assets/icons/crayons.png',l:['i','u','r','o','n','g','c','o','l']},
+  {g:6,a:'mosque',ar:'مسجد',ico:'/assets/icons/mosque.png',l:['e','s','u','o','m','q']},
+  {g:7,a:'behind',ar:'خلف',ico:'/assets/icons/up_arrow.png',l:['i','b','n','h','d','e']},
+  {g:8,a:'museum',ar:'متحف',ico:'/assets/icons/custom_museum.png',l:['u','s','m','u','m','e']},
+  {g:9,a:'bridge',ar:'جسر',ico:'/assets/icons/bridge_at_night.png',l:['g','d','r','b','e','i']},
+  {g:10,a:'sidewalk',ar:'رصيف',ico:'/assets/icons/person_walking.png',l:['i','k','a','w','e','l','d','s']},
+  {g:11,a:'please',ar:'من فضلك',ico:'/assets/icons/folded_hands.png',l:['e','l','e','a','s','p']},
+  {g:12,a:'spring',ar:'الربيع',ico:'/assets/icons/cherry_blossom.png',l:['r','p','g','s','n','i']},
+  {g:13,a:'fresh',ar:'منعش / طازج',ico:'/assets/icons/leaf_fluttering_in_wind.png',l:['s','h','r','e','f']},
+  {g:14,a:'oasis',ar:'واحة',ico:'/assets/icons/palm_tree.png',l:['i','a','o','s','s']},
+  {g:15,a:'luggage',ar:'أمتعة',ico:'/assets/icons/luggage.png',l:['e','g','g','g','u','l','a']},
+  {g:16,a:'plane',ar:'طائرة',ico:'/assets/icons/plane.png',l:['p','a','n','e','l']},
+  {g:17,a:'souvenir',ar:'تذكار',ico:'/assets/icons/camera_with_flash.png',l:['o','n','v','e','i','u','s','r']}
+];
+const LEVELS=[
+  {n:'Level 1 · Jobs & Daily',ar:'المستوى 1 · المهن والحياة',ico:'/assets/icons/custom_nurse.png',items:WORDS.slice(0,6)},
+  {n:'Level 2 · My Town',ar:'المستوى 2 · مدينتي',ico:'/assets/icons/custom_museum.png',items:WORDS.slice(6,12)},
+  {n:'Level 3 · Holidays & Travel',ar:'المستوى 3 · العطل والسفر',ico:'/assets/icons/plane.png',items:WORDS.slice(12,18)}
+];
+
+let sound=true,ac;const canTalk='speechSynthesis' in window;
+const talk=t=>{if(!sound||!canTalk||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.84;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}};
+const tune=(fs,step=.08,type='triangle',vol=.13)=>{if(!sound)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}};
+const SPK='<svg viewBox="0 0 28 28"><path d="M3 10h5l7-6v20l-7-6H3z" fill="currentColor"/>',WAV='<path d="M19 9q4 5 0 10M22.5 6q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',OFF='<path d="M19 10l7 8M26 10l-7 8" stroke="#e8452f" stroke-width="2.8" stroke-linecap="round"/></svg>',PLAY='<svg viewBox="0 0 26 26"><path d="M5 8q0-3 3-3h10q3 0 3 3v7q0 3-3 3h-6l-5 5v-5q-2 0-2-3z" fill="#0f8f96"/><path d="M11 8.5l6 3-6 3z" fill="#fff"/></svg>';
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.4L12 18l-6.5 3.7 1.4-7.4L1.5 9.2l7.3-.9z" fill="${on?'#ffc21f':'#d3dcdc'}"/></svg>`;
+
+const KEY='douloud-word-scramble-1';
+let best=[0,0,0],arab=1,lv=0,idx=0,picked=[],pts=0,err=0,solved=false,hintTile=-1,last='',bits=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){if(Array.isArray(d.best))best=[0,1,2].map(i=>Math.min(3,d.best[i]|0));if(d.arab===0||d.arab===1)arab=d.arab}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({best,arab}))}catch(e){}};
+const setWho=n=>{$('host').src=(n?1:0)?'/assets/mascots/lina-idle.png':'/assets/mascots/amine-idle.png'};
+const qp=new URLSearchParams(location.search).get('who');
+if(qp==='0'||qp==='1')setWho(Number(qp));else try{setWho(localStorage.getItem('douloud_companion')==='girl'?1:0)}catch(e){}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='douloud-companion')setWho(e.data.who)});
+addEventListener('storage',e=>{if(e.key==='douloud_companion'&&(e.newValue==='boy'||e.newValue==='girl'))setWho(e.newValue==='girl'?1:0)});
+
+const say=(en,ar,cls='')=>{last=en;$('say').className=cls;$('say').innerHTML=en+((arab||cls)&&ar?`<span lang="ar">${ar}</span>`:'')};
+const score=()=>$('pts').innerHTML=STAR(1)+pts;
+const burst=(n=28)=>{if(calm)return;for(let i=0;i<n;i++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M0-9l3 6 6 3-6 3-3 6-3-6-6-3 6-3z');e.setAttribute('fill',['#ffc21f','#fff','#e8452f','#62d48f','#5cc4f5'][i%5]);$('fx').append(e);bits.push({e,x:600+(Math.random()-.5)*220,y:280,vx:(Math.random()-.5)*680,vy:-220-Math.random()*360,t:1})}};
+let t0=0;const frame=n=>{const dt=Math.min(.04,(n-t0)/1000);t0=n;for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.x*2).toFixed(0)}) scale(${Math.max(0,b.t*1.4).toFixed(2)})`);if(b.t<=0){b.e.remove();bits.splice(i,1)}}requestAnimationFrame(frame)};requestAnimationFrame(n=>{t0=n;frame(n)});
+
+const renderMenu=()=>{
+  $('stage').hidden=true;$('end').hidden=true;$('start').hidden=false;
+  $('levels').innerHTML=LEVELS.map((l,i)=>`<button class="lv-btn" data-l="${i}"><img src="${l.ico}" alt=""><b>${l.n}</b><small lang="ar">${l.ar}</small><div class="stars">${[1,2,3].map(k=>STAR(k<=best[i])).join('')}</div></button>`).join('');
+  document.querySelectorAll('.lv-btn').forEach(b=>b.onclick=()=>startLv(Number(b.dataset.l)));
+  say('Pick a level and unscramble the words!','اختر مستوى ورتّب الحروف!');
+};
+const startLv=l=>{lv=l;idx=0;pts=0;err=0;$('start').hidden=true;$('end').hidden=true;$('stage').hidden=false;score();renderW()};
+const renderW=()=>{
+  const w=LEVELS[lv].items[idx];
+  picked=[];solved=false;hintTile=-1;
+  $('prog').textContent=`Word ${idx+1} / ${LEVELS[lv].items.length}`;
+  $('pic').src=w.ico;$('pic').alt=w.a;
+  $('wordAr').textContent=w.ar;$('wordAr').hidden=!arab;
+  $('lenTxt').textContent=`${w.a.length} letters`;
+  $('nextBtn').hidden=true;
+  paintBoard();
+  say(`Spell the word! (${w.a.length} letters)`,`رتّب الحروف لتكوين: ${w.ar}`);
+};
+const paintBoard=()=>{
+  const w=LEVELS[lv].items[idx];
+  $('slots').innerHTML=w.a.split('').map((_,i)=>{const ch=picked[i]!==undefined?w.l[picked[i]]:'';return`<span class="slot${ch?' filled':''}">${ch}</span>`}).join('');
+  $('bank').innerHTML=w.l.map((ch,i)=>`<button class="tile${picked.includes(i)?' used':''}${hintTile===i?' hint':''}" data-i="${i}" ${picked.includes(i)||solved?'disabled':''}>${ch}</button>`).join('');
+  document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>pickTile(Number(b.dataset.i)));
+};
+const pickTile=ti=>{
+  if(solved||picked.includes(ti))return;
+  const w=LEVELS[lv].items[idx];
+  const next=[...picked,ti];
+  const str=next.map(i=>w.l[i]).join('');
+  if(w.a.startsWith(str)){
+    hintTile=-1;picked=next;
+    tune([380+picked.length*65],.05);
+    paintBoard();
+    if(str===w.a){
+      solved=true;pts+=3;score();burst(32);tune([523,659,784,1047]);
+      $('wordAr').hidden=false;
+      say(`Awesome! "${w.a}"!`,`أحسنت! الكلمة هي «${w.a}» (${w.ar})`,'yes');
+      talk(w.a);
+      try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'douloud-fungame-won',key:`scr:${w.g}`},location.origin)}catch(e){}
+      $('nextBtn').hidden=false;$('nextBtn').textContent=idx<LEVELS[lv].items.length-1?'Next word →':'See my stars!';
+    }
+  }else{
+    err++;$('slots').classList.remove('no');void $('slots').offsetWidth;$('slots').classList.add('no');
+    tune([240,185],.1,'sine',.2);
+    say(`Not "${w.l[ti]}" here. Try another letter!`,`ليس الحرف «${w.l[ti]}» هنا، حاول مجدداً!`,'no');
+  }
+};
+const showHint=()=>{
+  if(solved)return;
+  const w=LEVELS[lv].items[idx],need=w.a[picked.length];
+  hintTile=w.l.findIndex((ch,i)=>!picked.includes(i)&&ch===need);
+  paintBoard();talk(need);
+};
+const finish=()=>{
+  const n=err<=2?3:err<=6?2:1;best[lv]=Math.max(best[lv],n);save();
+  $('stage').hidden=true;$('end').hidden=false;
+  $('est').innerHTML=[1,2,3].map(i=>STAR(i<=n)).join('');
+  $('eh').innerHTML=`${LEVELS[lv].n} complete!`;
+  $('ep').innerHTML=`${pts} points, ${err} wrong ${err===1?'letter':'letters'}. Tap any word to listen!<span lang="ar">ممتاز! اضغط على أي كلمة للاستماع إليها.</span>`;
+  $('nextLv').textContent=lv<2?`Next: ${LEVELS[lv+1].n}`:'Choose a level';
+  $('review').innerHTML=LEVELS[lv].items.map(w=>`<button data-w="${w.a}"><img src="${w.ico}" alt=""><b>${w.a}</b><span lang="ar">${w.ar}</span></button>`).join('');
+  tune([523,659,784,1047,784,1047,1319],.11);talk('Brilliant! Level complete!');
+};
+
+$('nextBtn').onclick=()=>{if(idx<LEVELS[lv].items.length-1){idx++;renderW()}else finish()};
+$('prev').onclick=()=>{const len=LEVELS[lv].items.length;idx=(idx-1+len)%len;renderW()};
+$('nextMini').onclick=()=>{const len=LEVELS[lv].items.length;idx=(idx+1)%len;renderW()};
+$('nextLv').onclick=()=>lv<2?startLv(lv+1):renderMenu();
+$('again').onclick=()=>startLv(lv);
+$('map').onclick=renderMenu;$('hintBtn').onclick=showHint;
+$('review').onclick=e=>{const b=e.target.closest('[data-w]');if(b)talk(b.dataset.w)};
+$('hear').innerHTML=PLAY;$('hear').onclick=()=>talk(LEVELS[lv].items[idx].a);
+$('ar').setAttribute('aria-pressed',!!arab);
+$('ar').onclick=()=>{arab=arab?0:1;save();$('ar').setAttribute('aria-pressed',!!arab);$('wordAr').hidden=!(arab||solved)};
+$('snd').innerHTML=SPK+WAV;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').innerHTML=SPK+(sound?WAV:OFF);if(!sound&&canTalk)speechSynthesis.cancel()};
+addEventListener('keydown',e=>{
+  if($('stage').hidden)return;
+  if(e.key==='Enter'&&!$('nextBtn').hidden){$('nextBtn').click();return}
+  if(e.key.length===1&&/[a-zA-Z]/.test(e.key)){
+    const w=LEVELS[lv].items[idx];
+    const ti=w.l.findIndex((ch,i)=>!picked.includes(i)&&ch.toLowerCase()===e.key.toLowerCase());
+    if(ti>=0)pickTile(ti);
+  }
+});
+
+score();renderMenu();
+}
+</script>
+</body>
+</html>

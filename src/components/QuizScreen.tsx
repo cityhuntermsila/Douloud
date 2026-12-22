@@ -9,9 +9,11 @@ import {
   randomPick,
   shuffle,
 } from '../data/curriculum';
+import { useCompanion } from '../utils/companion';
 import { isAudioMuted, isSpeechAvailable, sfx, speak } from '../utils/audio';
 import { CharacterMascot, MascotMood } from './CharacterMascot';
 import { EmojiArtwork, ItemVisual, SpeakerIcon } from './FairSprites';
+import { CompanionSwitchCorner } from './MascotGuideBar';
 
 interface QuizOption {
   o?: VocabItem;
@@ -148,6 +150,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({ level, runKey, onFinish 
     // runKey forces a freshly generated quiz on Play Again
   }, [level, runKey]);
 
+  const [companion] = useCompanion();
   const [qi, setQi] = useState(0);
   const [locked, setLocked] = useState(false);
   const [wrongOpts, setWrongOpts] = useState<Set<number>>(() => new Set());
@@ -325,7 +328,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({ level, runKey, onFinish 
           aria-label={q.say ? 'Tap mascot to hear again' : 'Tap mascot for cheer'}
         >
           <CharacterMascot
-            character={qi % 2 === 0 ? 'girl' : 'boy'}
+            character={companion}
             mood={mascotState.mood}
             look="right"
             autoLipSync
@@ -407,6 +410,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({ level, runKey, onFinish 
           })}
         </div>
       </div>
+
+      <CompanionSwitchCorner />
     </section>
   );
 };

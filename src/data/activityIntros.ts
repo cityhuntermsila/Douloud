@@ -261,7 +261,7 @@ export const PRONUN_TAB_INTROS: Record<'sounds' | 'classify' | 'intonation', Act
   },
 };
 
-export const GAME_TAB_INTROS: Record<'riddles' | 'odd' | 'scramble' | 'memory' | 'townmap', ActivityIntroPair> = {
+export const GAME_TAB_INTROS: Record<'riddles' | 'odd' | 'scramble' | 'memory' | 'townmap' | 'dress' | 'cleanbay', ActivityIntroPair> = {
   riddles: {
     defaultSpeaker: 'boy',
     boy: {
@@ -325,6 +325,32 @@ export const GAME_TAB_INTROS: Record<'riddles' | 'odd' | 'scramble' | 'memory' |
       en: "I'm Lina! Look closely at the roads and landmarks—you have nine town missions to complete!",
       ar: 'أنا لينا! انتبه إلى الشوارع والمعالم لتكمل المهام التسع بنجاح!',
       mood: 'cheer',
+    },
+  },
+  dress: {
+    defaultSpeaker: 'boy',
+    boy: {
+      en: "Game 6: Dressing Room! I'm Amine. Read or listen to each worker's description and dress them up!",
+      ar: 'اللعبة 6: غرفة الملابس! أنا أمين. اقرأ أو استمع لوصف كل مهنة وألبس الشخصية بشكل صحيح!',
+      mood: 'wave',
+    },
+    girl: {
+      en: "I'm Lina! Match the hat, clothes, and tool for every job, or try Crazy Mix!",
+      ar: 'أنا لينا! طابق القبعة والملابس والأداة لكل مهنة، أو جرّب الخلطة المجنونة!',
+      mood: 'cheer',
+    },
+  },
+  cleanbay: {
+    defaultSpeaker: 'boy',
+    boy: {
+      en: "Game 7: Clean the Bay! I'm Amine. Help the dustman sort plastic, glass, metal, paper, and food into the right bins!",
+      ar: 'اللعبة 7: هيّا ننظّف الخليج! أنا أمين. ساعد عامل النظافة على فرز النفايات في الحاويات الصحيحة!',
+      mood: 'cheer',
+    },
+    girl: {
+      en: "I'm Lina! Clean the beach, the park, and the school yard to recycle rubbish into new things!",
+      ar: 'أنا لينا! نظّف الشاطئ والحديقة وساحة المدرسة لصنع أشياء جديدة من النفايات!',
+      mood: 'wave',
     },
   },
 };

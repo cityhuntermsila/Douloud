@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quiz Show Spotlight — Choose</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--coral-d:#9b2814;
+  --sea:#0f8f96;--sea-d:#095d62;--sun:#ffc21f;--sun-d:#b77d00;
+  --ok:#1f9d5b;--ok-d:#137343;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#5dbbe6 0%,#b8e8f8 46%,#ffe6ad 100%);
+  color:var(--ink);
+  font:600 16px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;
+  overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:20}
+#hud button{pointer-events:auto}
+#say{
+  flex:1;max-width:640px;background:var(--paper);
+  border-radius:18px 18px 18px 4px;padding:6px 14px;
+  font-weight:800;font-size:15.5px;line-height:1.22;min-height:46px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2.5px solid var(--sun);
+}
+#say span{display:block;font-size:13.5px;font-weight:700;color:#b83b24}
+#say.yes{background:#e3f9ec;border-color:var(--ok)}
+#say.no{background:#ffd9cf;border-color:var(--coral)}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{
+  width:42px;height:42px;min-height:42px;border-radius:50%;
+  background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:18px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2px solid #e4d8b5;
+}
+.ic[aria-pressed=true]{background:var(--sun);border-color:var(--sun-d)}
+#pts{
+  padding:0 13px;border-radius:22px;background:var(--ink);color:#fff;height:42px;
+  display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.22);
+}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#app{position:fixed;inset:0;padding:62px 10px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:2}
+
+.stage{
+  flex:1;min-height:0;background:var(--paper);
+  border-radius:22px;border:3px solid #f4d88c;box-shadow:0 6px 0 rgba(20,52,59,.18);
+  padding:14px;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+
+.top-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{
+  width:14px;height:14px;border-radius:50%;background:#dce8ec;border:2px solid #b5cbd2;
+  transition:transform .15s,background .15s;
+}
+.dot.cur{background:var(--sun);border-color:var(--sun-d);transform:scale(1.25)}
+.dot.done{background:var(--ok);border-color:var(--ok-d)}
+.streak{padding:3px 12px;border-radius:999px;background:#fff0c2;border:2px solid #e6a91b;font-weight:800;font-size:14px;color:#7a4b00}
+.hint-btn{
+  min-height:36px;border-radius:999px;padding:4px 14px;font-weight:800;font-size:14px;
+  background:#fff4d1;border:2px solid #e6b83a;color:#7a4e00;
+}
+
+.spotlight{
+  width:min(760px,100%);
+  background:linear-gradient(135deg,#fff8e2 0%,#eaf8fd 100%);
+  border:4px solid var(--sea);border-radius:26px;padding:18px 20px;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;
+  box-shadow:0 7px 0 rgba(15,143,150,.22);
+}
+.host-img{width:76px;height:90px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(20,52,59,.22))}
+.q-ico-box{
+  width:76px;height:76px;border-radius:20px;background:#fff;border:3px solid var(--sun);
+  display:grid;place-items:center;flex:none;box-shadow:0 4px 0 rgba(183,125,0,.2);
+}
+.q-ico-box img{width:56px;height:56px;object-fit:contain}
+.prompt-text{
+  flex:1;min-width:210px;font-size:clamp(22px,3.2vw,30px);font-weight:800;line-height:1.25;
+  text-align:center;color:var(--ink);
+}
+.blank{
+  display:inline-block;min-width:68px;padding:1px 12px;margin-inline:4px;
+  border-radius:999px;border:3px solid var(--sea);background:#fff;color:var(--sea-d);
+}
+.blank.ok{border-color:var(--ok);background:#bbf7d0;color:#125934}
+
+.buzzers{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;
+  width:min(760px,100%);
+}
+.buzzer{
+  border-radius:24px;padding:18px 16px;
+  color:#fff;font-size:clamp(20px,2.8vw,26px);font-weight:800;
+  border:4px solid #fff;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:transform .12s;
+}
+.buzzer.c0{background:var(--sea);box-shadow:0 7px 0 var(--sea-d)}
+.buzzer.c1{background:var(--sun);color:var(--ink);box-shadow:0 7px 0 var(--sun-d)}
+.buzzer.c2{background:var(--coral);box-shadow:0 7px 0 var(--coral-d)}
+.buzzer:hover:not(:disabled){transform:translateY(-3px)}
+.buzzer:active:not(:disabled){transform:translateY(2px)}
+.buzzer.ok{background:var(--ok)!important;color:#fff!important;box-shadow:0 7px 0 var(--ok-d)!important;transform:scale(1.04)}
+.buzzer.no{animation:wobble .35s ease;opacity:.7}
+.buzzer.hint{box-shadow:0 0 0 5px #ffc21f,0 7px 0 var(--ink)!important}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.kcap{
+  width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.32);
+  display:grid;place-items:center;font-size:14px;font-weight:800;
+}
+
+.big{
+  background:var(--coral);color:#fff;font-weight:800;font-size:15px;
+  border-radius:999px;padding:7px 20px;box-shadow:0 4px 0 var(--coral-d);
+}
+.big.sun{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--sun-d)}
+.big.alt{background:var(--sea);box-shadow:0 4px 0 var(--sea-d)}
+
+.sheet{position:fixed;inset:0;background:rgba(11,74,80,.72);display:grid;place-items:center;padding:16px;z-index:25}
+.card{
+  background:var(--paper);border-radius:28px;padding:22px 26px;width:min(460px,100%);
+  text-align:center;border:5px solid var(--sun);box-shadow:0 10px 0 rgba(20,52,59,.3);
+}
+.card img{width:92px;height:92px;object-fit:contain}
+.card h1{font-family:"Lalezar",sans-serif;font-weight:400;font-size:38px;margin:4px 0;color:var(--sea)}
+.stars-row{display:flex;justify-content:center;gap:8px;font-size:36px;margin:6px 0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{width:100%;font-size:13.5px;min-height:40px;padding:5px 10px}
+  .ic,#pts{height:36px;min-height:36px}.ic{width:36px;font-size:16px}
+  #app{padding:92px 6px 8px}
+  .host-img{display:none}
+  .buzzers{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts">⭐ <span id="ptsVal">0</span></div>
+    <button class="ic" id="hear" aria-label="Listen">🔊</button>
+    <button class="ic" id="arBtn" aria-label="Toggle Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="sndBtn" aria-label="Toggle sound" aria-pressed="true">🎵</button>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="app"><main class="stage" id="stage"></main></div>
+
+<div class="sheet" id="winSheet" hidden>
+  <div class="card">
+    <img id="winMascot" src="/assets/mascots/amine-celebrate.png" alt="Celebration">
+    <div class="stars-row" id="winStars"></div>
+    <h1 id="winTitle">Quiz Champion!</h1>
+    <p id="winMsg" style="font-weight:700;color:#4c666b;margin:4px 0 14px"></p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button type="button" class="big" id="nextTaskBtn">Next Task: Match Pairs →</button>
+      <button type="button" class="big sun" id="replayBtn">Play Again ↺</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICO = '/assets/icons/';
+const MASCOT = '/assets/mascots/';
+
+const LESSONS = [
+  {
+    num:1, title:'Jobs & Occupations', ar:'المهن والوظائف',
+    qs:[
+      {p:'She is .......... engineer.',o:['a','an'],a:'an',ic:'custom_engineer.png'},
+      {p:'He is .......... farmer.',o:['a','an'],a:'a',ic:'custom_farmer.png'},
+      {p:'I .......... a dentist.',o:['am','is','are'],a:'am',ic:'custom_dentist.png'},
+      {p:'They .......... doctors.',o:['am','is','are'],a:'are',ic:'custom_doctor.png'},
+      {p:'.......... is your job?',o:['What','Where','Who'],a:'What',ic:'custom_teacher.png'},
+      {p:'Is he a pilot? Yes, he ...........',o:['is',"isn't",'are'],a:'is',ic:'custom_pilot.png'},
+      {p:'My father works .......... a garage.',o:['in','on'],a:'in',ic:'custom_garage.png'}
+    ]
+  },
+  {
+    num:2, title:'Hobbies', ar:'الهوايات',
+    qs:[
+      {p:'I like .......... football.',o:['play','playing','plays'],a:'playing',ic:'ball.png'},
+      {p:'She .......... painting.',o:['love','loves','loving'],a:'loves',ic:'artist_palette.png'},
+      {p:'Do you like reading? Yes, I ...........',o:['do','am','does'],a:'do',ic:'books.png'},
+      {p:"Do you like fishing? No, I ...........",o:["don't","doesn't",'am not'],a:"don't",ic:'fishing_pole.png'},
+      {p:'I play tennis .......... Monday.',o:['on','in','at'],a:'on',ic:'tennis.png'},
+      {p:'I watch TV .......... night.',o:['on','at','in'],a:'at',ic:'tv.png'},
+      {p:'They .......... riding horses.',o:['enjoy','enjoys'],a:'enjoy',ic:'horse.png'}
+    ]
+  },
+  {
+    num:3, title:'My Town: Amenities', ar:'المدينة والمرافق',
+    qs:[
+      {p:'.......... there a hospital in your town?',o:['Is','Are'],a:'Is',ic:'custom_hospital.png'},
+      {p:'.......... there many shops?',o:['Is','Are'],a:'Are',ic:'shopping_cart.png'},
+      {p:'Is there a café? Yes, there ...........',o:['is','are'],a:'is',ic:'hot_beverage.png'},
+      {p:"Are there parks? No, there ...........",o:["isn't","aren't"],a:"aren't",ic:'tree.png'},
+      {p:'.......... is the post office? It is next to the bank.',o:['Where','What'],a:'Where',ic:'custom_post_office.png'},
+      {p:'I buy bread at the ...........',o:["baker's","butcher's"],a:"baker's",ic:'baguette_bread.png'},
+      {p:'I buy meat at the ...........',o:["baker's","butcher's"],a:"butcher's",ic:'cut_of_meat.png'}
+    ]
+  },
+  {
+    num:4, title:'Directions & Signs', ar:'الاتجاهات والإشارات',
+    qs:[
+      {p:'Excuse me, .......... you show me the way to the museum?',o:['can','are'],a:'can',ic:'custom_museum.png'},
+      {p:'Take the .......... turning on the right. (1)',o:['first','one'],a:'first',ic:'right_arrow.png'},
+      {p:'Turn right.',o:['left','right'],a:'right',ic:'right_arrow.png'},
+      {p:'.......... straight ahead.',o:['Go','Goes'],a:'Go',ic:'up_arrow.png'},
+      {p:'This sign means ..........',o:['traffic lights','bridge'],a:'traffic lights',ic:'vertical_traffic_light.png'},
+      {p:'This sign means ..........',o:['pedestrian crossing','subway'],a:'pedestrian crossing',ic:'children_crossing.png'},
+      {p:'Thank you! You are ...........',o:['welcome','sorry'],a:'welcome',ic:'sparkles.png'}
+    ]
+  },
+  {
+    num:5, title:'Holidays', ar:'العطل',
+    qs:[
+      {p:'We .......... going to Oran.',o:['is','are','am'],a:'are',ic:'bus.png'},
+      {p:'I .......... swimming in the sea.',o:['am','is','are'],a:'am',ic:'person_swimming.png'},
+      {p:'She .......... taking photos.',o:['are','is'],a:'is',ic:'camera.png'},
+      {p:'Where .......... you going for the summer holidays?',o:['are','is'],a:'are',ic:'beach_with_umbrella.png'},
+      {p:'Are you going to the beach? Yes, I ...........',o:['am','is','do'],a:'am',ic:'sun.png'},
+      {p:"We're = ..........",o:['We are','We were'],a:'We are',ic:'sparkles.png'},
+      {p:'It is very hot. It is ...........',o:['summer','winter'],a:'summer',ic:'hot_face.png'}
+    ]
+  },
+  {
+    num:6, title:'Travelling', ar:'السفر',
+    qs:[
+      {p:'How do you like ..........?',o:['travelling','travel'],a:'travelling',ic:'world_map.png'},
+      {p:'I prefer travelling .......... plane.',o:['by','on'],a:'by',ic:'plane.png'},
+      {p:'I go to school .......... foot.',o:['by','on'],a:'on',ic:'person_walking.png'},
+      {p:"Do you like travelling by car? No, I ...........",o:["don't",'am not'],a:"don't",ic:'car.png'},
+      {p:'She .......... travelling by boat.',o:['love','loves'],a:'loves',ic:'sailboat.png'},
+      {p:'This picture shows a ..........',o:['train','metro'],a:'train',ic:'train.png'},
+      {p:'You need a .......... to travel abroad.',o:['passport','ticket'],a:'passport',ic:'passport_control.png'}
+    ]
+  }
+];
+
+const params = new URLSearchParams(location.search);
+let state = {
+  who: params.get('who') === '1' ? 1 : 0,
+  lessonIdx: Math.max(0, Math.min(LESSONS.length - 1, Number(params.get('lesson') || 0))),
+  qIdx: 0,
+  picked: null,
+  wrong: null,
+  hintOpt: null,
+  errors: 0,
+  streak: 0,
+  ar: true,
+  snd: true,
+  lastEn: 'Tap the right buzzer (or press 1, 2, 3)!',
+  lastAr: 'اضغط على الزر الصحيح أو استخدم المفاتيح 1، 2، 3!',
+};
+
+let ac = null;
+const fxCanvas = document.getElementById('fx'), fxc = fxCanvas.getContext('2d');
+let particles = [];
+function resizeFx(){ fxCanvas.width = innerWidth; fxCanvas.height = innerHeight; }
+addEventListener('resize', resizeFx); resizeFx();
+function confetti(x=innerWidth/2,y=innerHeight/2,n=28){
+  const cols=['#ffc21f','#e8452f','#0f8f96','#1f9d5b','#ff70a6','#60a5fa'];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=4+Math.random()*9;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,r:5+Math.random()*5,c:cols[i%cols.length],life:60+Math.random()*25,rot:Math.random()*6});
+  }
+}
+(function tick(){
+  fxc.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  particles = particles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.26;p.rot+=0.15;p.life--;
+    fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.rot);fxc.globalAlpha=Math.max(0,p.life/70);
+    fxc.fillStyle=p.c;fxc.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.7);fxc.restore();
+    return p.life>0;
+  });
+  requestAnimationFrame(tick);
+})();
+
+function tone(freq,dur=0.14,type='triangle',vol=0.13){
+  if(!state.snd)return;
+  try{
+    if(!ac) ac = new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended') ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+  }catch{}
+}
+const sfxOk=()=>{tone(660,.11);setTimeout(()=>tone(990,.2,'sine'),95);};
+const sfxNo=()=>tone(185,.24,'square',0.08);
+const sfxTap=()=>tone(520,.07,'triangle',0.09);
+const sfxWin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',0.16),i*105));
+
+function speakText(text){
+  if(!state.snd)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-GB'; u.rate=0.85; u.pitch=state.who===1?1.15:1.0;
+    speechSynthesis.speak(u);
+  }catch{}
+}
+
+function setSay(en,ar,cls=''){
+  state.lastEn=en; state.lastAr=ar||'';
+  const el=document.getElementById('say');
+  el.className=cls;
+  el.innerHTML = en + (state.ar && ar ? `<span lang="ar">${ar}</span>` : '');
+}
+
+function finish(){
+  const stars = state.errors === 0 ? 3 : state.errors <= 2 ? 2 : 1;
+  sfxWin(); confetti(innerWidth/2, innerHeight/2, 50);
+  document.getElementById('winMascot').src = `${MASCOT}${state.who===1?'lina':'amine'}-celebrate.png`;
+  document.getElementById('winStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  document.getElementById('winTitle').textContent = stars === 3 ? 'Quiz Champion!' : 'Great Score!';
+  document.getElementById('winMsg').textContent = `Lesson ${LESSONS[state.lessonIdx].num} · All 7 questions done (${stars}/3 stars)!`;
+  document.getElementById('winSheet').hidden = false;
+  try {
+    window.parent.postMessage({
+      type: 'douloud-practice-progress',
+      lessonIdx: state.lessonIdx,
+      stepId: 'choose',
+      stars
+    }, window.location.origin);
+  } catch {}
+}
+
+function answer(opt){
+  const L = LESSONS[state.lessonIdx];
+  const q = L.qs[state.qIdx];
+  if(state.picked || !q)return;
+  if(opt === q.a){
+    sfxOk(); confetti(innerWidth/2, innerHeight*0.5, 22);
+    state.picked = opt;
+    state.wrong = null;
+    state.hintOpt = null;
+    state.streak++;
+    const full = q.p.replace(/\.{3,}/g, opt);
+    speakText(full);
+    setSay(`Yes! ${full}`, 'أحسنت! إجابة صحيحة!', 'yes');
+    render();
+    setTimeout(()=>{
+      if(state.qIdx + 1 >= L.qs.length){
+        finish();
+      } else {
+        state.qIdx++;
+        state.picked = null;
+        render();
+      }
+    }, 1250);
+  } else {
+    state.errors++;
+    state.streak = 0;
+    state.wrong = opt;
+    sfxNo();
+    setSay(`Oops! Try another answer.`, 'حاول اختيار إجابة أخرى!', 'no');
+    render();
+    setTimeout(()=>{ state.wrong = null; render(); }, 450);
+  }
+}
+
+function resetLesson(idx){
+  try{speechSynthesis.cancel();}catch{}
+  state.lessonIdx = idx;
+  state.qIdx = 0;
+  state.picked = null;
+  state.wrong = null;
+  state.hintOpt = null;
+  state.errors = 0;
+  state.streak = 0;
+  document.getElementById('winSheet').hidden = true;
+  const L = LESSONS[idx];
+  setSay(`Lesson ${L.num}: Quiz Show Spotlight!`, L.ar);
+  render();
+}
+
+function render(){
+  const L = LESSONS[state.lessonIdx];
+  const q = L.qs[state.qIdx];
+  const host = state.who === 1 ? 'lina' : 'amine';
+  document.getElementById('ptsVal').textContent = `${state.qIdx}/${L.qs.length}`;
+  const parts = q.p.split(/\.{3,}/);
+  const promptHtml = parts.length >= 2
+    ? `${parts[0]}<span class="blank${state.picked?' ok':''}">${state.picked || '?'}</span>${parts.slice(1).join(' ')}`
+    : q.p;
+
+  document.getElementById('stage').innerHTML = `
+    <div class="top-bar">
+      <div class="dots">
+        ${L.qs.map((_,i)=>`<span class="dot${i<state.qIdx?' done':i===state.qIdx?' cur':''}"></span>`).join('')}
+        <b style="margin-left:6px;font-size:14.5px">Q ${state.qIdx+1}/${L.qs.length}</b>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="streak">🔥 ${state.streak}</span>
+        <button type="button" class="hint-btn" id="hintBtn">💡 Hint</button>
+      </div>
+    </div>
+
+    <div class="spotlight">
+      <img class="host-img" src="${MASCOT}${host}-point.png" alt="">
+      <div class="q-ico-box"><img src="${ICO}${q.ic}" alt=""></div>
+      <div class="prompt-text">${promptHtml}</div>
+      <button type="button" class="big alt" id="playQ" style="padding:8px 14px">🔊</button>
+    </div>
+
+    <div class="buzzers">
+      ${q.o.map((opt,i)=>`
+        <button type="button" class="buzzer c${i%3}${state.picked===opt?' ok':''}${state.wrong===opt?' no':''}${state.hintOpt===opt?' hint':''}" data-opt="${opt}" ${state.picked?'disabled':''}>
+          <span class="kcap">${i+1}</span>
+          <span>${opt}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  document.getElementById('playQ').onclick = ()=>{ sfxTap(); speakText(q.p.replace(/\.{3,}/g, state.picked || 'blank')); };
+  document.getElementById('hintBtn').onclick = ()=>{ sfxTap(); state.hintOpt = q.a; speakText(q.a); render(); setTimeout(()=>{ state.hintOpt=null; render(); }, 2000); };
+  document.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>answer(b.dataset.opt));
+}
+
+document.getElementById('nextTaskBtn').onclick = ()=>{
+  sfxTap();
+  try { window.parent.postMessage({ type: 'douloud-practice-nav', action: 'next-step' }, window.location.origin); } catch {}
+};
+document.getElementById('replayBtn').onclick = ()=>{ sfxTap(); resetLesson(state.lessonIdx); };
+document.getElementById('hear').onclick = ()=>{ sfxTap(); const q = LESSONS[state.lessonIdx].qs[state.qIdx]; speakText(q.p.replace(/\.{3,}/g,'blank')); };
+document.getElementById('arBtn').onclick = (e)=>{ state.ar=!state.ar; e.currentTarget.setAttribute('aria-pressed',state.ar); sfxTap(); setSay(state.lastEn,state.lastAr); };
+document.getElementById('sndBtn').onclick = (e)=>{ state.snd=!state.snd; e.currentTarget.setAttribute('aria-pressed',state.snd); sfxTap(); };
+
+window.addEventListener('keydown', (e)=>{
+  const q = LESSONS[state.lessonIdx].qs[state.qIdx];
+  if(!q || state.picked)return;
+  const n = Number(e.key);
+  if(n >= 1 && n <= q.o.length){ e.preventDefault(); answer(q.o[n-1]); }
+});
+
+window.addEventListener('message', (e)=>{
+  if(e.origin !== window.location.origin)return;
+  if(e.data?.type === 'douloud-companion'){ state.who = e.data.who === 1 ? 1 : 0; render(); }
+  if(e.data?.type === 'douloud-practice-lesson' && typeof e.data.lessonIdx === 'number'){
+    resetLesson(Math.max(0, Math.min(LESSONS.length - 1, e.data.lessonIdx)));
+  }
+});
+
+resetLesson(state.lessonIdx);
+</script>
+</body>
+</html>

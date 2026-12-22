@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Memory Cards — Mediterranean Courtyard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--sea:#0f8f96;--sun:#ffc21f;--soft:#4c666b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 15%,#22b4ba 0%,#0f8f96 58%,#0b636b 100%);color:var(--ink);font:600 17px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+.big{background:var(--coral);color:#fff;font-weight:800;font-size:20px;line-height:1.1;border-radius:999px;padding:10px 26px;box-shadow:0 5px 0 #97250f}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #97250f}
+.big.alt{background:var(--sea);box-shadow:0 5px 0 #0a5b60}
+#bg,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{z-index:6}
+#hud{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
+#hud button{pointer-events:auto}
+#say{flex:1;max-width:560px;background:var(--paper);border-radius:20px 20px 20px 4px;padding:8px 15px;font-weight:800;font-size:19px;line-height:1.2;min-height:52px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+#say span{display:block;font-size:15.5px;font-weight:600;color:var(--soft);margin-top:2px}
+#say.no{background:#ffd9cf}#say.yes{background:#fff0a8}
+#btns{display:flex;gap:7px;margin-inline-start:auto}
+.ic{width:46px;height:46px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:22px;line-height:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.ic[aria-pressed=true]{background:var(--sun)}
+.ic svg{width:24px;height:24px}
+#pts{padding:0 14px;border-radius:24px;background:var(--ink);color:#fff;height:46px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+#pts svg{width:21px;height:21px}
+
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 14px 14px;gap:10px;z-index:2}
+.top-meta{display:flex;align-items:center;gap:14px;background:rgba(255,253,246,.95);padding:4px 16px;border-radius:999px;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.arena{width:min(920px,100%);display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.6vw,24px);flex:1;min-height:0}
+#host{width:clamp(80px,12vw,136px);height:clamp(100px,16vw,164px);object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.32));flex:none;transition:transform .25s ease}
+#host.bounce{transform:translateY(-10px) scale(1.06)}
+.mem-grid{flex:1;max-width:680px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.5vw,14px);perspective:900px}
+.card-slot{position:relative;width:100%;aspect-ratio:1/1.02;padding:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.22,1.25,.36,1)}
+.card-slot.open{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;gap:4px}
+.front{background:linear-gradient(155deg,#ffd95e,#f5a623);border:4px solid #fffdf6;box-shadow:0 6px 0 rgba(12,48,54,.28);color:#7a3e00}
+.front .pat{font-family:"Lalezar",sans-serif;font-size:clamp(30px,4.5vw,44px);line-height:1}
+.back{transform:rotateY(180deg);background:#fffdf6;border:4px solid #1889b8;box-shadow:0 6px 0 rgba(12,48,54,.24);color:var(--ink)}
+.card-slot.matched .back{background:linear-gradient(180deg,#e4f9ec,#b8efd0);border-color:#1f9d5b;box-shadow:0 6px 0 #137343}
+.back img{width:clamp(46px,7vw,76px);height:clamp(46px,7vw,76px);object-fit:contain;filter:drop-shadow(0 3px 5px rgba(20,52,59,.18))}
+.back b{font-size:clamp(13px,1.8vw,17.5px);line-height:1.12;text-align:center}
+.back small{font-size:clamp(11.5px,1.4vw,14px);color:#b83b24;font-weight:700;line-height:1.1}
+
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:rgba(10,58,64,.72);overflow:auto;z-index:8}
+.card{background:var(--paper);border-radius:30px;padding:20px clamp(16px,3vw,34px) 24px;width:min(780px,100%);text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.3);border:5px solid var(--sun)}
+.sheet h1,.sheet h2{font-family:"Lalezar","Baloo Bhaijaan 2",sans-serif;font-weight:400;line-height:1;margin:0;font-size:clamp(34px,6vw,52px);color:var(--sea)}
+.sheet h1 span,.sheet h2 span{display:inline-block;font-size:.66em;color:var(--coral)}
+.card p{margin:6px 0 12px;color:var(--soft);font-weight:600}
+.decks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.deck-btn{background:#eef6f5;border:3px solid #b8d8d6;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:17px;box-shadow:0 5px 0 #8fb7b5}
+.deck-btn:hover{background:#ffeaa0;border-color:var(--sun)}
+.deck-btn img{width:60px;height:60px;object-fit:contain}
+.deck-btn small{color:var(--soft);font-size:14px}
+.stars{display:flex;justify-content:center;gap:3px;margin-top:3px}.stars svg{width:22px;height:22px}
+#end .stars svg{width:54px;height:54px}
+#review{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:12px 0 14px}
+#review button{border-radius:16px;background:#eef6f5;padding:6px;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#review button:hover{background:#ffe48a}
+#review img{width:48px;height:48px;object-fit:contain}
+#review span{font-size:13px;color:var(--soft)}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:8px;right:8px;top:8px}
+  #say{font-size:15.5px;flex:none;width:100%;min-height:46px;padding:6px 12px}
+  #say span{font-size:13.5px}
+  .ic,#pts{height:40px}.ic{width:40px;font-size:19px}
+  #stage{padding:110px 10px 12px;justify-content:flex-start;overflow:auto}
+  #host{display:none}
+  .mem-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .decks{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<svg id="bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <pattern id="zellige" width="60" height="60" patternUnits="userSpaceOnUse">
+    <path d="M30 0L60 30L30 60L0 30Z" fill="none" stroke="#fff" stroke-width="2" opacity=".1"/>
+    <circle cx="30" cy="30" r="8" fill="#ffc21f" opacity=".08"/>
+  </pattern>
+  <rect width="1200" height="700" fill="url(#zellige)"/>
+  <ellipse cx="600" cy="650" rx="560" ry="90" fill="#fffdf6" opacity=".12"/>
+</svg>
+<svg id="fx" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts"></div>
+    <button class="ic" id="ar" aria-label="Show Arabic" aria-pressed="false">ع</button>
+    <button class="ic" id="snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ic" id="map" aria-label="Choose a deck" title="Choose a deck">
+      <svg viewBox="0 0 26 26"><path d="M13 24S4 15 4 9.5a9 9 0 0 1 18 0C22 15 13 24 13 24z" fill="#e8452f"/><circle cx="13" cy="9.5" r="3.6" fill="#fff"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="stage" hidden>
+  <div class="top-meta">
+    <span id="deckName">Jobs</span>
+    <span id="movesTxt">Moves: 0</span>
+    <span id="pairsTxt">Pairs: 0 / 6</span>
+  </div>
+  <div class="arena">
+    <img id="host" src="/assets/mascots/lina-idle.png" alt="">
+    <div class="mem-grid" id="grid"></div>
+  </div>
+</main>
+
+<section class="sheet" id="start">
+  <div class="card">
+    <h1>Memory Cards <span lang="ar">لعبة الذاكرة</span></h1>
+    <p>Flip two cards to match every picture with its English word!<span lang="ar">اقلب بطاقتين لمطابقة كل صورة مع كلمتها الإنجليزية!</span></p>
+    <div class="decks" id="decks"></div>
+  </div>
+</section>
+
+<section class="sheet" id="end" hidden>
+  <div class="card">
+    <div class="stars" id="est"></div>
+    <h2 id="eh"></h2>
+    <p id="ep"></p>
+    <div class="actions"><button class="big" id="nextDeck"></button><button class="big alt" id="again">Play again</button></div>
+    <div id="review"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mix=a=>{const b=[...a];for(let i=b.length;i--;){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b};
+const DECKS=[
+  {n:'Deck 1 · Jobs',ar:'المجموعة 1 · المهن',ico:'/assets/icons/custom_doctor.png',pairs:[
+    {w:'farmer',ar:'فلاح',ico:'/assets/icons/custom_farmer.png'},
+    {w:'teacher',ar:'معلّم',ico:'/assets/icons/custom_teacher.png'},
+    {w:'doctor',ar:'طبيب',ico:'/assets/icons/custom_doctor.png'},
+    {w:'dentist',ar:'طبيب أسنان',ico:'/assets/icons/custom_dentist.png'},
+    {w:'nurse',ar:'ممرّضة',ico:'/assets/icons/custom_nurse.png'},
+    {w:'mechanic',ar:'ميكانيكي',ico:'/assets/icons/custom_mechanic.png'}
+  ]},
+  {n:'Deck 2 · Hobbies',ar:'المجموعة 2 · الهوايات',ico:'/assets/icons/artist_palette.png',pairs:[
+    {w:'playing football',ar:'لعب كرة القدم',ico:'/assets/icons/ball.png'},
+    {w:'playing basketball',ar:'لعب كرة السلة',ico:'/assets/icons/basketball.png'},
+    {w:'playing tennis',ar:'لعب التنس',ico:'/assets/icons/tennis.png'},
+    {w:'riding a bike',ar:'ركوب الدراجة',ico:'/assets/icons/bike.png'},
+    {w:'painting',ar:'الرسم',ico:'/assets/icons/artist_palette.png'},
+    {w:'swimming',ar:'السباحة',ico:'/assets/icons/person_swimming.png'}
+  ]},
+  {n:'Deck 3 · Town & Travel',ar:'المجموعة 3 · المدينة والسفر',ico:'/assets/icons/plane.png',pairs:[
+    {w:'museum',ar:'متحف',ico:'/assets/icons/custom_museum.png'},
+    {w:'library',ar:'مكتبة',ico:'/assets/icons/custom_library.png'},
+    {w:'hospital',ar:'مستشفى',ico:'/assets/icons/custom_hospital.png'},
+    {w:'plane',ar:'طائرة',ico:'/assets/icons/plane.png'},
+    {w:'hotel',ar:'فندق',ico:'/assets/icons/custom_hotel.png'},
+    {w:'passport',ar:'جواز سفر',ico:'/assets/icons/passport_control.png'}
+  ]}
+];
+
+let sound=true,ac;const canTalk='speechSynthesis' in window;
+const talk=t=>{if(!sound||!canTalk||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}};
+const tune=(fs,step=.08,type='triangle',vol=.13)=>{if(!sound)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}};
+const SPK='<svg viewBox="0 0 28 28"><path d="M3 10h5l7-6v20l-7-6H3z" fill="currentColor"/>',WAV='<path d="M19 9q4 5 0 10M22.5 6q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',OFF='<path d="M19 10l7 8M26 10l-7 8" stroke="#e8452f" stroke-width="2.8" stroke-linecap="round"/></svg>';
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.4L12 18l-6.5 3.7 1.4-7.4L1.5 9.2l7.3-.9z" fill="${on?'#ffc21f':'#d3dcdc'}"/></svg>`;
+
+const KEY='douloud-memory-1';
+let best=[0,0,0],arab=0,deckIdx=0,cards=[],flipped=[],matched=new Set(),lock=false,moves=0,pts=0,bits=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){if(Array.isArray(d.best))best=[0,1,2].map(i=>Math.min(3,d.best[i]|0));arab=d.arab?1:0}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({best,arab}))}catch(e){}};
+const setWho=n=>{$('host').src=(n?1:0)?'/assets/mascots/lina-idle.png':'/assets/mascots/amine-idle.png'};
+const qp=new URLSearchParams(location.search).get('who');
+if(qp==='0'||qp==='1')setWho(Number(qp));else try{setWho(localStorage.getItem('douloud_companion')==='girl'?1:0)}catch(e){}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='douloud-companion')setWho(e.data.who)});
+addEventListener('storage',e=>{if(e.key==='douloud_companion'&&(e.newValue==='boy'||e.newValue==='girl'))setWho(e.newValue==='girl'?1:0)});
+
+const say=(en,ar,cls='')=>{$('say').className=cls;$('say').innerHTML=en+((arab||cls)&&ar?`<span lang="ar">${ar}</span>`:'')};
+const score=()=>$('pts').innerHTML=STAR(1)+pts;
+const burst=(n=28)=>{if(calm)return;for(let i=0;i<n;i++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M0-9l3 6 6 3-6 3-3 6-3-6-6-3 6-3z');e.setAttribute('fill',['#ffc21f','#fff','#e8452f','#62d48f','#5cc4f5'][i%5]);$('fx').append(e);bits.push({e,x:600+(Math.random()-.5)*260,y:280,vx:(Math.random()-.5)*680,vy:-220-Math.random()*360,t:1})}};
+let t0=0;const frame=n=>{const dt=Math.min(.04,(n-t0)/1000);t0=n;for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.x*2).toFixed(0)}) scale(${Math.max(0,b.t*1.4).toFixed(2)})`);if(b.t<=0){b.e.remove();bits.splice(i,1)}}requestAnimationFrame(frame)};requestAnimationFrame(n=>{t0=n;frame(n)});
+
+const renderMenu=()=>{
+  $('stage').hidden=true;$('end').hidden=true;$('start').hidden=false;
+  $('decks').innerHTML=DECKS.map((d,i)=>`<button class="deck-btn" data-d="${i}"><img src="${d.ico}" alt=""><b>${d.n}</b><small lang="ar">${d.ar}</small><div class="stars">${[1,2,3].map(k=>STAR(k<=best[i])).join('')}</div></button>`).join('');
+  document.querySelectorAll('.deck-btn').forEach(b=>b.onclick=()=>startDeck(Number(b.dataset.d)));
+  say('Choose a deck to play!','اختر مجموعة بطاقات لتبدأ!');
+};
+const startDeck=d=>{
+  deckIdx=d;flipped=[];matched=new Set();lock=false;moves=0;
+  const list=[];
+  DECKS[d].pairs.forEach((p,i)=>{
+    list.push({id:`p${i}`,w:p.w,ar:p.ar,ico:p.ico,kind:'pic'});
+    list.push({id:`w${i}`,w:p.w,ar:p.ar,ico:p.ico,kind:'word'});
+  });
+  cards=mix(list);
+  $('start').hidden=true;$('end').hidden=true;$('stage').hidden=false;
+  $('deckName').textContent=DECKS[d].n;
+  paintGrid();updateMeta();
+  say('Find all 6 matching pairs!','اعثر على جميع الأزواج الستة المتطابقة!');
+};
+const updateMeta=()=>{
+  $('movesTxt').textContent=`Moves: ${moves}`;
+  $('pairsTxt').textContent=`Pairs: ${matched.size} / 6`;
+};
+const paintGrid=()=>{
+  $('grid').innerHTML=cards.map(c=>`
+    <button class="card-slot" data-id="${c.id}" aria-label="${c.kind==='pic'?'Picture card':'Word card'}">
+      <span class="face front"><span class="pat">★</span></span>
+      <span class="face back">${c.kind==='pic'?`<img src="${c.ico}" alt="${c.w}">`:`<b>${c.w}</b>${arab?`<small lang="ar">${c.ar}</small>`:''}`}</span>
+    </button>
+  `).join('');
+  document.querySelectorAll('.card-slot').forEach(b=>b.onclick=()=>flip(b.dataset.id,b));
+};
+const flip=(id,btn)=>{
+  if(lock||flipped.some(f=>f.id===id))return;
+  const card=cards.find(c=>c.id===id);
+  if(!card||matched.has(card.w))return;
+  btn.classList.add('open');tune([540],.04);
+  if(card.kind==='word')talk(card.w);
+  flipped.push({id,card,btn});
+  if(flipped.length===2){
+    moves++;lock=true;updateMeta();
+    const [a,b]=flipped;
+    if(a.card.w===b.card.w){
+      matched.add(card.w);pts+=3;score();
+      a.btn.classList.add('matched');b.btn.classList.add('matched');
+      $('host').classList.add('bounce');setTimeout(()=>$('host').classList.remove('bounce'),520);
+      burst(18);tune([523,659,784]);talk(card.w);
+      say(`Match! "${card.w}"!`,`تطابق! «${card.ar}»`,'yes');
+      updateMeta();
+      setTimeout(()=>{
+        flipped=[];lock=false;
+        if(matched.size>=6)finish();
+      },460);
+    }else{
+      tune([240,190],.1,'sine',.18);
+      say('Not a match. Try again!','ليسا متطابقين، حاول مجدداً!','no');
+      setTimeout(()=>{
+        a.btn.classList.remove('open');b.btn.classList.remove('open');
+        flipped=[];lock=false;
+      },780);
+    }
+  }
+};
+const finish=()=>{
+  const n=moves<=9?3:moves<=13?2:1;best[deckIdx]=Math.max(best[deckIdx],n);save();
+  try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'douloud-fungame-won',key:`mem:${deckIdx}`},location.origin)}catch(e){}
+  $('stage').hidden=true;$('end').hidden=false;
+  $('est').innerHTML=[1,2,3].map(i=>STAR(i<=n)).join('');
+  $('eh').innerHTML=`${DECKS[deckIdx].n} complete!`;
+  $('ep').innerHTML=`Matched all 6 pairs in ${moves} moves! Tap any card to listen!<span lang="ar">رائع! أنهيت المجموعة في ${moves} محاولات.</span>`;
+  $('nextDeck').textContent=deckIdx<DECKS.length-1?`Next: ${DECKS[deckIdx+1].n}`:'Choose a deck';
+  $('review').innerHTML=DECKS[deckIdx].pairs.map(p=>`<button data-w="${p.w}"><img src="${p.ico}" alt=""><b>${p.w}</b><span lang="ar">${p.ar}</span></button>`).join('');
+  burst(36);tune([523,659,784,1047,784,1047,1319],.11);talk('Congratulations! All pairs matched!');
+};
+
+$('nextDeck').onclick=()=>deckIdx<DECKS.length-1?startDeck(deckIdx+1):renderMenu();
+$('again').onclick=()=>startDeck(deckIdx);
+$('map').onclick=renderMenu;
+$('review').onclick=e=>{const b=e.target.closest('[data-w]');if(b)talk(b.dataset.w)};
+$('ar').setAttribute('aria-pressed',!!arab);
+$('ar').onclick=()=>{arab=arab?0:1;save();$('ar').setAttribute('aria-pressed',!!arab);document.querySelectorAll('.card-slot').forEach(b=>{const c=cards.find(x=>x.id===b.dataset.id);if(c&&c.kind==='word'){const back=b.querySelector('.back');back.innerHTML=`<b>${c.w}</b>${arab?`<small lang="ar">${c.ar}</small>`:''}`}})};
+$('snd').innerHTML=SPK+WAV;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').innerHTML=SPK+(sound?WAV:OFF);if(!sound&&canTalk)speechSynthesis.cancel()};
+
+score();renderMenu();
+}
+</script>
+</body>
+</html>

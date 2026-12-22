@@ -1,9 +1,9 @@
 import React from 'react';
 import { VocabItem } from '../data/curriculum';
-import { getIconUrl, splitVisualTokens } from '../utils/iconAssets';
+import { getIconUrl, getVocabIconUrl, splitVisualTokens } from '../utils/iconAssets';
 
-export const PARK_IMAGE_URL = '/assets/aistudio/image_94bf4665.png';
-export const HOME_ISLAND_IMAGE_URL = '/assets/aistudio/image_780adbad.png';
+export const PARK_IMAGE_URL = '/assets/backgrounds/douloud-learn-maqam.jpg';
+export const HOME_ISLAND_IMAGE_URL = '/assets/backgrounds/douloud-casbah-island.jpg';
 
 export const FairSvgDefs: React.FC = () => (
   <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
@@ -23,10 +23,13 @@ export const FairSvgDefs: React.FC = () => (
   </svg>
 );
 
-export const FairBackground: React.FC<{ soft?: boolean }> = ({ soft = false }) => (
+export const FairBackground: React.FC<{ soft?: boolean; imageUrl?: string }> = ({
+  soft = false,
+  imageUrl = HOME_ISLAND_IMAGE_URL,
+}) => (
   <div className={`bgs-wrap${soft ? ' soft' : ''}`} aria-hidden="true">
     <img
-      src={PARK_IMAGE_URL}
+      src={imageUrl}
       alt=""
       className="bgs-img"
       referrerPolicy="no-referrer"
@@ -35,34 +38,24 @@ export const FairBackground: React.FC<{ soft?: boolean }> = ({ soft = false }) =
   </div>
 );
 
-/** Subtle animated clouds & turquoise water sparkles aligned to the 1344x768 park illustration */
+/** Subtle sunlit sparkles aligned to the 1600x900 Bay of Algiers water & Jardin d'Essai fountains */
 export const ParkAmbientOverlay: React.FC = () => (
   <svg
     className="park-overlay-svg"
-    viewBox="0 0 1344 768"
+    viewBox="0 0 1600 900"
     preserveAspectRatio="none"
     aria-hidden="true"
   >
-    {/* Drifting clouds in the top sky */}
-    <use className="drift" href="#cloud" x="62" y="14" width="110" height="46" />
-    <use
-      className="drift"
-      style={{ animationDelay: '-6s' }}
-      href="#cloud"
-      x="1120"
-      y="18"
-      width="126"
-      height="52"
-    />
-
-    {/* Gentle water sparkles on the turquoise river & right lagoon */}
-    <g fill="#ffffff" opacity="0.85">
-      <circle className="glint" cx="132" cy="390" r="4" />
-      <circle className="glint" style={{ animationDelay: '-0.9s' }} cx="510" cy="402" r="4.5" />
-      <circle className="glint" style={{ animationDelay: '-1.7s' }} cx="685" cy="422" r="3.5" />
-      <circle className="glint" style={{ animationDelay: '-0.4s' }} cx="1075" cy="415" r="4.5" />
-      <circle className="glint" style={{ animationDelay: '-2.1s' }} cx="1142" cy="436" r="3.5" />
-      <circle className="glint" style={{ animationDelay: '-1.3s' }} cx="885" cy="602" r="3.5" />
+    <g fill="#fffdf2" opacity="0.88">
+      {/* Bay of Algiers sunlit sea sparkles */}
+      <circle className="glint" cx="890" cy="312" r="4" />
+      <circle className="glint" style={{ animationDelay: '-0.8s' }} cx="1030" cy="296" r="4.5" />
+      <circle className="glint" style={{ animationDelay: '-1.6s' }} cx="1175" cy="318" r="3.5" />
+      <circle className="glint" style={{ animationDelay: '-0.4s' }} cx="1295" cy="272" r="4" />
+      {/* Jardin d'Essai fountain sparkles */}
+      <circle className="glint" style={{ animationDelay: '-1.2s' }} cx="1028" cy="706" r="4" />
+      <circle className="glint" style={{ animationDelay: '-2.0s' }} cx="1142" cy="596" r="3.5" />
+      <circle className="glint" style={{ animationDelay: '-0.5s' }} cx="1282" cy="672" r="3.5" />
     </g>
   </svg>
 );
@@ -127,16 +120,40 @@ const NUM_PALETTES: Array<[string, string, string]> = [
   ['#ffd64f', '#e58e12', '#a85f05'], // 10
 ];
 
-/** Renders one or more emojis as crisp glossy 3D illustrations (with graceful text fallback) */
+/** Renders one or more emojis (or a vocabulary word) as crisp glossy 3D illustrations */
 export const EmojiArtwork: React.FC<{
   emojis: string;
+  word?: string;
   size: number | string;
   gap?: number | string;
   bob?: boolean;
   className?: string;
-}> = ({ emojis, size, gap = 4, bob = false, className = '' }) => {
-  const tokens = splitVisualTokens(emojis);
+}> = ({ emojis, word, size, gap = 4, bob = false, className = '' }) => {
   const dim = typeof size === 'number' ? `${size}px` : size;
+
+  if (word) {
+    const wordUrl = getVocabIconUrl(word, emojis);
+    if (wordUrl) {
+      return (
+        <span
+          className={`art-strip ${className}`}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+        >
+          <img
+            src={wordUrl}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            draggable={false}
+            className={`art-3d${bob ? ' bob' : ''}`}
+            style={{ width: dim, height: dim, objectFit: 'contain', display: 'block', flex: 'none' }}
+          />
+        </span>
+      );
+    }
+  }
+
+  const tokens = splitVisualTokens(emojis);
 
   if (tokens.length === 0) {
     return (

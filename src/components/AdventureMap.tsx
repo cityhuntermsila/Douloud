@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MAP_INTRO, SpeakerId } from '../data/activityIntros';
 import { LEVELS, MAP_SEGMENTS } from '../data/curriculum';
+import { useCompanion } from '../utils/companion';
 import { sfx, speak, stopSpeaking } from '../utils/audio';
 import { CharacterMascot, MascotMood } from './CharacterMascot';
 import { EmojiArtwork, LockBadge, PARK_IMAGE_URL, ParkAmbientOverlay, StarIcon } from './FairSprites';
@@ -26,16 +27,17 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
     scrollLeft: 0,
   });
 
+  const [companion] = useCompanion();
   const [isDragging, setIsDragging] = useState(false);
   const [isScrollable, setIsScrollable] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
-  const [activeSpeaker, setActiveSpeaker] = useState<SpeakerId>(MAP_INTRO.defaultSpeaker);
+  const [activeSpeaker, setActiveSpeaker] = useState<SpeakerId>(companion);
   const [guideLine, setGuideLine] = useState<{ en: string; ar: string }>({
-    en: MAP_INTRO[MAP_INTRO.defaultSpeaker].en,
-    ar: MAP_INTRO[MAP_INTRO.defaultSpeaker].ar,
+    en: MAP_INTRO[companion].en,
+    ar: MAP_INTRO[companion].ar,
   });
-  const [guideMood, setGuideMood] = useState<MascotMood>(MAP_INTRO[MAP_INTRO.defaultSpeaker].mood);
+  const [guideMood, setGuideMood] = useState<MascotMood>(MAP_INTRO[companion].mood);
   const [guideSeq, setGuideSeq] = useState(0);
 
   const presentMap = useCallback((who: SpeakerId, playSfx = true) => {
@@ -50,22 +52,24 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
 
   useEffect(() => {
     const t = window.setTimeout(() => {
-      const def = MAP_INTRO.defaultSpeaker;
-      const line = MAP_INTRO[def];
-      setActiveSpeaker(def);
+      const line = MAP_INTRO[companion];
+      setActiveSpeaker(companion);
       setGuideLine({ en: line.en, ar: line.ar });
       setGuideMood(line.mood);
       setGuideSeq((n) => n + 1);
-      speak(line.en, 0.86, def);
+      speak(line.en, 0.86, companion);
     }, 150);
     return () => {
       window.clearTimeout(t);
       stopSpeaking();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isUnlocked = useCallback((i: number) => i === 0 || progress[i - 1] > 0, [progress]);
   const nextIndex = progress.findIndex((stars, i) => stars === 0 && isUnlocked(i));
+  const earnedStars = progress.reduce((sum, n) => sum + (n || 0), 0);
+  const maxStars = LEVELS.length * 3;
 
   const updateArrows = useCallback(() => {
     const el = wrapRef.current;
@@ -147,16 +151,20 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
   return (
     <section className="scr" aria-label="Adventure map" style={{ overflow: 'hidden' }}>
       <div className="map-legend">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' }}>
+        <div className="map-legend-row">
           <span className="sign" style={{ fontSize: 'clamp(17px,2.3vw,25px)', padding: '2px 18px' }}>
             Adventure Map · 5AP
+          </span>
+          <span className="map-progress-chip" aria-label={`${earnedStars} of ${maxStars} stars earned`}>
+            <StarIcon on size={18} />
+            <b>{earnedStars} / {maxStars}</b>
           </span>
           <button
             type="button"
             className="map-practice-cta"
             onClick={onOpenPractice}
           >
-            <EmojiArtwork emojis="🧩" size={22} />
+            <img src="/assets/icons/badge_homework.png?v=5" alt="" className="tab-badge-ico" draggable={false} />
             <span>Practice</span>
           </button>
         </div>
@@ -171,31 +179,31 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
         <div className="park-stage">
           <img
             src={PARK_IMAGE_URL}
-            alt="Amusement park adventure map with seven attractions connected by winding paths"
+            alt="Maqam Echahid, cable car, Jardin d'Essai du Hamma, and Algiers Bay adventure map for Learn English lessons"
             className="park-art"
             referrerPolicy="no-referrer"
           />
 
           <ParkAmbientOverlay />
 
-          {/* Glowing storybook trail connecting the 7 park attractions */}
+          {/* Glowing storybook trail connecting the 7 Algiers landmarks */}
           <svg
             className="park-overlay-svg"
-            viewBox="0 0 1344 768"
+            viewBox="0 0 1600 900"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
             <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-              {/* Locked trail segments */}
+              {/* Upcoming dashed trail segments */}
               {MAP_SEGMENTS.map((d, i) =>
-                !isUnlocked(i) ? (
+                !isUnlocked(i + 1) ? (
                   <React.Fragment key={`locked-${i}`}>
-                    <path d={d} stroke="rgba(26, 62, 78, 0.34)" strokeWidth="14" />
+                    <path d={d} stroke="rgba(16, 48, 66, 0.38)" strokeWidth="14" />
                     <path
                       d={d}
-                      stroke="rgba(240, 248, 252, 0.78)"
+                      stroke="rgba(255, 252, 240, 0.88)"
                       strokeWidth="5"
-                      strokeDasharray="10 14"
+                      strokeDasharray="12 14"
                     />
                   </React.Fragment>
                 ) : null
@@ -203,15 +211,15 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
 
               {/* Unlocked golden glowing trail segments */}
               {MAP_SEGMENTS.map((d, i) =>
-                isUnlocked(i) ? (
+                isUnlocked(i + 1) ? (
                   <React.Fragment key={`open-${i}`}>
-                    <path d={d} stroke="rgba(184, 108, 8, 0.55)" strokeWidth="18" />
-                    <path d={d} stroke="#ffe38a" strokeWidth="10" />
+                    <path d={d} stroke="rgba(184, 108, 8, 0.62)" strokeWidth="18" />
+                    <path d={d} stroke="#ffe070" strokeWidth="10" />
                     <path
                       d={d}
                       stroke="#ffffff"
                       strokeWidth="4"
-                      strokeDasharray="10 14"
+                      strokeDasharray="12 14"
                     />
                   </React.Fragment>
                 ) : null
@@ -253,10 +261,10 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
                   {isNext && (
                     <span className="map-guide" aria-hidden="true">
                       <CharacterMascot
-                        character={i % 2 === 0 ? 'girl' : 'boy'}
-                        mood="wave"
+                        character={companion}
+                        mood="idle"
                         look="right"
-                        height="11cqh"
+                        height="13.5cqh"
                       />
                     </span>
                   )}
@@ -273,7 +281,10 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
                   </span>
                   <span className="stand-sign">
                     <span className="numB">{i + 1}</span>
-                    {level.name}
+                    <span className="stand-sign-text">
+                      <span>{level.name}</span>
+                      <small className="stand-ar ar">{level.ar.split('·')[0].trim()}</small>
+                    </span>
                   </span>
                   <span className="st" aria-label={`${progress[i]} of 3 stars`}>
                     {[0, 1, 2].map((k) => (

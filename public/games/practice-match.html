@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pair Connector Arcade — Match</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--coral-d:#9b2814;
+  --sea:#0f8f96;--sea-d:#095d62;--sun:#ffc21f;--sun-d:#b77d00;
+  --ok:#1f9d5b;--ok-d:#137343;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#89d5ee 0%,#dff4f9 44%,#fce5b4 78%,#f3be6b 100%);
+  color:var(--ink);
+  font:600 16px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;
+  overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+
+#hud{position:fixed;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:20}
+#hud button{pointer-events:auto}
+#say{
+  flex:1;max-width:640px;background:var(--paper);
+  border-radius:18px 18px 18px 4px;padding:6px 14px;
+  font-weight:800;font-size:15.5px;line-height:1.22;min-height:46px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2.5px solid var(--sun);
+}
+#say span{display:block;font-size:13.5px;font-weight:700;color:#b83b24}
+#say.yes{background:#e3f9ec;border-color:var(--ok)}
+#say.no{background:#ffd9cf;border-color:var(--coral)}
+#btns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+.ic{
+  width:42px;height:42px;min-height:42px;border-radius:50%;
+  background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:18px;
+  box-shadow:0 4px 0 rgba(20,52,59,.18);border:2px solid #e4d8b5;
+}
+.ic[aria-pressed=true]{background:var(--sun);border-color:var(--sun-d)}
+#pts{
+  padding:0 13px;border-radius:22px;background:var(--ink);color:#fff;height:42px;
+  display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.22);
+}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#app{position:fixed;inset:0;padding:62px 10px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:2}
+
+.stage{
+  flex:1;min-height:0;background:var(--paper);
+  border-radius:22px;border:3px solid #f4d88c;box-shadow:0 6px 0 rgba(20,52,59,.18);
+  padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+}
+
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prog-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:180px;font-weight:800;font-size:14px}
+.prog-track{flex:1;height:12px;border-radius:999px;background:#e4eef2;border:1.5px solid #c3d6dc;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--sea),var(--ok));transition:width .25s ease}
+.streak{padding:3px 12px;border-radius:999px;background:#fff0c2;border:2px solid #e6a91b;font-weight:800;font-size:14px;color:#7a4b00}
+.hint-btn{
+  min-height:36px;border-radius:999px;padding:4px 14px;font-weight:800;font-size:14px;
+  background:#fff4d1;border:2px solid #e6b83a;color:#7a4e00;
+}
+
+.board{
+  position:relative;
+  display:grid;grid-template-columns:1fr minmax(46px,90px) 1fr;
+  gap:8px;align-items:stretch;width:100%;flex:1;
+}
+#ribbons{
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:1;
+}
+.col{display:flex;flex-direction:column;gap:9px;position:relative;z-index:2}
+.mcard{
+  display:flex;align-items:center;gap:10px;
+  background:#fff;border:3px solid #c5dfe4;border-radius:18px;
+  padding:8px 12px;min-height:58px;font-weight:800;font-size:clamp(14.5px,1.9vw,17px);
+  text-align:left;box-shadow:0 4px 0 rgba(20,52,59,.1);
+  transition:transform .12s,border-color .15s,background .15s;
+}
+.mcard:hover:not(:disabled){transform:translateY(-2px);border-color:var(--sea)}
+.mcard img{width:40px;height:40px;object-fit:contain;flex:none}
+.mcard.sel{border-color:var(--sun-d);background:#fff5c4;box-shadow:0 0 0 3px var(--sun),0 4px 0 rgba(183,125,0,.22)}
+.mcard.no{border-color:var(--coral);background:#ffd9cf;animation:wobble .35s ease}
+.mcard.hint{border-color:#e69b00;background:#fff1a8;box-shadow:0 0 0 4px rgba(255,194,31,.65)}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.mcard.c0{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.mcard.c1{background:#dbeafe;border-color:#2563eb;color:#1e3a8a}
+.mcard.c2{background:#fef3c7;border-color:#d97706;color:#78350f}
+.mcard.c3{background:#f3e8ff;border-color:#9333ea;color:#581c87}
+.mcard.c4{background:#ffe4e6;border-color:#e11d48;color:#881337}
+.mcard.c5{background:#ccfbf1;border-color:#0d9488;color:#134e4a}
+
+.big{
+  background:var(--coral);color:#fff;font-weight:800;font-size:15px;
+  border-radius:999px;padding:7px 20px;box-shadow:0 4px 0 var(--coral-d);
+}
+.big.sun{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--sun-d)}
+
+.sheet{position:fixed;inset:0;background:rgba(11,74,80,.72);display:grid;place-items:center;padding:16px;z-index:25}
+.card{
+  background:var(--paper);border-radius:28px;padding:22px 26px;width:min(460px,100%);
+  text-align:center;border:5px solid var(--sun);box-shadow:0 10px 0 rgba(20,52,59,.3);
+}
+.card img{width:92px;height:92px;object-fit:contain}
+.card h1{font-family:"Lalezar",sans-serif;font-weight:400;font-size:38px;margin:4px 0;color:var(--sea)}
+.stars-row{display:flex;justify-content:center;gap:8px;font-size:36px;margin:6px 0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){
+  #hud{flex-direction:column-reverse;left:6px;right:6px;top:6px}
+  #say{width:100%;font-size:13.5px;min-height:40px;padding:5px 10px}
+  .ic,#pts{height:36px;min-height:36px}.ic{width:36px;font-size:16px}
+  #app{padding:92px 6px 8px}
+  .board{grid-template-columns:1fr 22px 1fr;gap:4px}
+  .mcard{padding:6px 8px;gap:6px;min-height:52px;font-size:13px}
+  .mcard img{width:30px;height:30px}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts">⭐ <span id="ptsVal">0</span></div>
+    <button class="ic" id="hear" aria-label="Listen">🔊</button>
+    <button class="ic" id="arBtn" aria-label="Toggle Arabic" aria-pressed="true">ع</button>
+    <button class="ic" id="sndBtn" aria-label="Toggle sound" aria-pressed="true">🎵</button>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="app"><main class="stage" id="stage"></main></div>
+
+<div class="sheet" id="winSheet" hidden>
+  <div class="card">
+    <img id="winMascot" src="/assets/mascots/amine-celebrate.png" alt="Celebration">
+    <div class="stars-row" id="winStars"></div>
+    <h1 id="winTitle">Perfect Match!</h1>
+    <p id="winMsg" style="font-weight:700;color:#4c666b;margin:4px 0 14px"></p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button type="button" class="big" id="nextLessonBtn">Next Lesson →</button>
+      <button type="button" class="big sun" id="replayBtn">Play Again ↺</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICO = '/assets/icons/';
+const MASCOT = '/assets/mascots/';
+const COLORS = ['#16a34a','#2563eb','#d97706','#9333ea','#e11d48','#0d9488'];
+
+const LESSONS = [
+  {
+    num:1, title:'Jobs & Workplaces', ar:'المهن وأماكن العمل',
+    pairs:[
+      {l:'mechanic',li:'custom_mechanic.png',r:'garage',ri:'custom_garage.png'},
+      {l:'teacher',li:'custom_teacher.png',r:'school',ri:'custom_school.png'},
+      {l:'farmer',li:'custom_farmer.png',r:'farm',ri:'custom_farm.png'},
+      {l:'doctor',li:'custom_doctor.png',r:'hospital',ri:'custom_hospital.png'},
+      {l:'journalist',li:'custom_journalist.png',r:'TV station',ri:'tv.png'},
+      {l:'baker',li:'custom_baker.png',r:'bakery',ri:'custom_bakery.png'}
+    ]
+  },
+  {
+    num:2, title:'Hobbies', ar:'الهوايات',
+    pairs:[
+      {l:'swimming',li:'person_swimming.png',r:'pool & sea',ri:'beach_with_umbrella.png'},
+      {l:'reading',li:'books.png',r:'library',ri:'custom_library.png'},
+      {l:'taking photos',li:'camera.png',r:'camera',ri:'camera.png'},
+      {l:'fishing',li:'fishing_pole.png',r:'fishing rod',ri:'fishing_pole.png'},
+      {l:'knitting',li:'yarn.png',r:'yarn ball',ri:'yarn.png'},
+      {l:'riding a bike',li:'bike.png',r:'bicycle',ri:'bike.png'}
+    ]
+  },
+  {
+    num:3, title:'My Town: Amenities', ar:'المدينة والمرافق',
+    pairs:[
+      {l:'library',li:'custom_library.png',r:'read books',ri:'book.png'},
+      {l:'post office',li:'custom_post_office.png',r:'send letters',ri:'postbox.png'},
+      {l:'petrol station',li:'fuel_pump.png',r:'buy petrol',ri:'car.png'},
+      {l:'hospital',li:'custom_hospital.png',r:'see a doctor',ri:'stethoscope.png'},
+      {l:'park',li:'tree.png',r:'play',ri:'ball.png'},
+      {l:"grocer's",li:'shopping_cart.png',r:'buy fruit',ri:'apple.png'}
+    ]
+  },
+  {
+    num:4, title:'Directions & Signs', ar:'الاتجاهات والإشارات',
+    pairs:[
+      {l:'Straight arrow',li:'up_arrow.png',r:'go straight ahead',ri:'up_arrow.png'},
+      {l:'Left arrow',li:'left_arrow.png',r:'turn left',ri:'left_arrow.png'},
+      {l:'Right arrow',li:'right_arrow.png',r:'turn right',ri:'right_arrow.png'},
+      {l:'Lights sign',li:'vertical_traffic_light.png',r:'traffic lights',ri:'vertical_traffic_light.png'},
+      {l:'Bridge',li:'bridge_at_night.png',r:'cross the bridge',ri:'bridge_at_night.png'},
+      {l:'Crossing sign',li:'children_crossing.png',r:'pedestrian crossing',ri:'children_crossing.png'}
+    ]
+  },
+  {
+    num:5, title:'Holidays & Seasons', ar:'العطل والفصول',
+    pairs:[
+      {l:'winter',li:'snowflake.png',r:'cold',ri:'cold_face.png'},
+      {l:'summer',li:'sun.png',r:'hot',ri:'hot_face.png'},
+      {l:'spring',li:'cherry_blossom.png',r:'warm',ri:'sun_behind_small_cloud.png'},
+      {l:'autumn',li:'fallen_leaf.png',r:'windy',ri:'wind_face.png'},
+      {l:'desert',li:'desert.png',r:'sand',ri:'camel.png'},
+      {l:'mountain',li:'mountain.png',r:'snow',ri:'skier.png'}
+    ]
+  },
+  {
+    num:6, title:'World Landmarks', ar:'المعالم العالمية',
+    pairs:[
+      {l:'the Pyramids',li:'desert.png',r:'Egypt',ri:'flag_eg.png'},
+      {l:'the Taj Mahal',li:'classical_building.png',r:'India',ri:'flag_in.png'},
+      {l:'the Pisa Tower',li:'classical_building.png',r:'Italy',ri:'flag_it.png'},
+      {l:"Sidi M'cid Bridge",li:'bridge_at_night.png',r:'Algeria',ri:'flag_dz.png'},
+      {l:'Mount Fuji',li:'mountain.png',r:'Japan',ri:'flag_jp.png'},
+      {l:'Big Ben',li:'clock.png',r:'Britain',ri:'flag_gb.png'}
+    ]
+  }
+];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+const params = new URLSearchParams(location.search);
+let state = {
+  who: params.get('who') === '1' ? 1 : 0,
+  lessonIdx: Math.max(0, Math.min(LESSONS.length - 1, Number(params.get('lesson') || 0))),
+  rights: [],
+  selL: null,
+  selR: null,
+  matched: {}, // leftIdx -> true
+  wrong: false,
+  hintL: null,
+  errors: 0,
+  streak: 0,
+  ar: true,
+  snd: true,
+  lastEn: 'Match each left card with its partner on the right!',
+  lastAr: 'اربط كل بطاقة في اليسار بنظيرتها في اليمين!',
+};
+
+let ac = null;
+const fxCanvas = document.getElementById('fx'), fxc = fxCanvas.getContext('2d');
+let particles = [];
+function resizeFx(){ fxCanvas.width = innerWidth; fxCanvas.height = innerHeight; drawRibbons(); }
+addEventListener('resize', resizeFx); resizeFx();
+function confetti(x=innerWidth/2,y=innerHeight/2,n=28){
+  const cols=['#ffc21f','#e8452f','#0f8f96','#1f9d5b','#ff70a6','#60a5fa'];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=4+Math.random()*9;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,r:5+Math.random()*5,c:cols[i%cols.length],life:60+Math.random()*25,rot:Math.random()*6});
+  }
+}
+(function tick(){
+  fxc.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  particles = particles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.26;p.rot+=0.15;p.life--;
+    fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.rot);fxc.globalAlpha=Math.max(0,p.life/70);
+    fxc.fillStyle=p.c;fxc.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.7);fxc.restore();
+    return p.life>0;
+  });
+  requestAnimationFrame(tick);
+})();
+
+function tone(freq,dur=0.14,type='triangle',vol=0.13){
+  if(!state.snd)return;
+  try{
+    if(!ac) ac = new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended') ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+  }catch{}
+}
+const sfxOk=()=>{tone(660,.11);setTimeout(()=>tone(990,.2,'sine'),95);};
+const sfxNo=()=>tone(185,.24,'square',0.08);
+const sfxTap=()=>tone(520,.07,'triangle',0.09);
+const sfxWin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',0.16),i*105));
+
+function speakText(text){
+  if(!state.snd)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-GB'; u.rate=0.85; u.pitch=state.who===1?1.15:1.0;
+    speechSynthesis.speak(u);
+  }catch{}
+}
+
+function setSay(en,ar,cls=''){
+  state.lastEn=en; state.lastAr=ar||'';
+  const el=document.getElementById('say');
+  el.className=cls;
+  el.innerHTML = en + (state.ar && ar ? `<span lang="ar">${ar}</span>` : '');
+}
+
+function drawRibbons(){
+  const svg = document.getElementById('ribbons');
+  const board = document.getElementById('board');
+  if(!svg || !board)return;
+  const br = board.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`);
+  let html = '';
+  Object.keys(state.matched).forEach(k=>{
+    const lIdx = Number(k);
+    const lEl = document.getElementById(`L-${lIdx}`);
+    const rEl = document.getElementById(`R-${lIdx}`);
+    if(!lEl || !rEl)return;
+    const lr = lEl.getBoundingClientRect();
+    const rr = rEl.getBoundingClientRect();
+    const x1 = lr.right - br.left;
+    const y1 = lr.top + lr.height/2 - br.top;
+    const x2 = rr.left - br.left;
+    const y2 = rr.top + rr.height/2 - br.top;
+    const mx = (x1 + x2) / 2;
+    const col = COLORS[lIdx % COLORS.length];
+    html += `<path d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
+    html += `<circle cx="${x1}" cy="${y1}" r="5" fill="${col}"/>`;
+    html += `<circle cx="${x2}" cy="${y2}" r="5" fill="${col}"/>`;
+  });
+  svg.innerHTML = html;
+}
+
+function finish(){
+  const stars = state.errors === 0 ? 3 : state.errors <= 2 ? 2 : 1;
+  sfxWin(); confetti(innerWidth/2, innerHeight/2, 50);
+  document.getElementById('winMascot').src = `${MASCOT}${state.who===1?'lina':'amine'}-celebrate.png`;
+  document.getElementById('winStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  document.getElementById('winTitle').textContent = stars === 3 ? 'Perfect Connector!' : 'Well Done!';
+  document.getElementById('winMsg').textContent = `Lesson ${LESSONS[state.lessonIdx].num} · All 6 pairs matched (${stars}/3 stars)!`;
+  document.getElementById('winSheet').hidden = false;
+  try {
+    window.parent.postMessage({
+      type: 'douloud-practice-progress',
+      lessonIdx: state.lessonIdx,
+      stepId: 'match',
+      stars
+    }, window.location.origin);
+  } catch {}
+}
+
+function tryResolve(){
+  if(state.selL === null || state.selR === null)return;
+  const L = LESSONS[state.lessonIdx];
+  const rOrigIdx = state.rights[state.selR];
+  if(state.selL === rOrigIdx){
+    sfxOk(); confetti(innerWidth/2, innerHeight*0.55, 18);
+    state.matched[state.selL] = true;
+    state.hintL = null;
+    state.streak++;
+    setSay(`Matched! ${L.pairs[state.selL].l} ↔ ${L.pairs[state.selL].r}`, 'تطابق صحيح!', 'yes');
+    state.selL = null; state.selR = null;
+    render();
+    if(Object.keys(state.matched).length >= L.pairs.length){
+      setTimeout(finish, 700);
+    }
+  } else {
+    state.errors++; state.streak = 0; state.wrong = true;
+    sfxNo();
+    setSay('Not a match — try again!', 'ليسا متطابقَين — حاول مجدداً!', 'no');
+    render();
+    setTimeout(()=>{ state.wrong = false; state.selL = null; state.selR = null; render(); }, 450);
+  }
+}
+
+function resetLesson(idx){
+  try{speechSynthesis.cancel();}catch{}
+  state.lessonIdx = idx;
+  state.rights = shuffle([0,1,2,3,4,5]);
+  state.selL = null; state.selR = null;
+  state.matched = {};
+  state.wrong = false; state.hintL = null;
+  state.errors = 0; state.streak = 0;
+  document.getElementById('winSheet').hidden = true;
+  const L = LESSONS[idx];
+  setSay(`Lesson ${L.num}: ${L.title}`, L.ar);
+  render();
+}
+
+function render(){
+  const L = LESSONS[state.lessonIdx];
+  const done = Object.keys(state.matched).length;
+  document.getElementById('ptsVal').textContent = `${done}/${L.pairs.length}`;
+
+  document.getElementById('stage').innerHTML = `
+    <div class="top-row">
+      <div class="prog-wrap">
+        <span>🔗 ${done}/${L.pairs.length} matched</span>
+        <div class="prog-track"><div class="prog-fill" style="width:${Math.round(done/L.pairs.length*100)}%"></div></div>
+      </div>
+      <span class="streak">🔥 ${state.streak}</span>
+      <button type="button" class="hint-btn" id="hintBtn">💡 Hint</button>
+    </div>
+
+    <div class="board" id="board">
+      <svg id="ribbons" aria-hidden="true"></svg>
+      <div class="col">
+        ${L.pairs.map((p,i)=>{
+          const m = Boolean(state.matched[i]);
+          const sel = state.selL === i;
+          return `<button type="button" id="L-${i}" class="mcard${m?` c${i%6}`:''}${sel?' sel':''}${sel&&state.wrong?' no':''}${state.hintL===i?' hint':''}" ${m?'disabled':''} data-l="${i}">
+            <img src="${ICO}${p.li}" alt="">
+            <span>${p.l}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div></div>
+      <div class="col">
+        ${state.rights.map((origIdx,rPos)=>{
+          const p = L.pairs[origIdx];
+          const m = Boolean(state.matched[origIdx]);
+          const sel = state.selR === rPos;
+          return `<button type="button" id="R-${origIdx}" class="mcard${m?` c${origIdx%6}`:''}${sel?' sel':''}${sel&&state.wrong?' no':''}${state.hintL===origIdx?' hint':''}" ${m?'disabled':''} data-r="${rPos}">
+            <img src="${ICO}${p.ri}" alt="">
+            <span>${p.r}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('hintBtn').onclick = ()=>{
+    const next = L.pairs.findIndex((_,i)=>!state.matched[i]);
+    if(next === -1)return;
+    sfxTap();
+    state.hintL = next;
+    speakText(`${L.pairs[next].l}. ${L.pairs[next].r}`);
+    render();
+    setTimeout(()=>{ state.hintL = null; render(); }, 2300);
+  };
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{
+    const i = Number(b.dataset.l);
+    sfxTap(); speakText(L.pairs[i].l);
+    state.selL = i; render(); tryResolve();
+  });
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+    const rPos = Number(b.dataset.r);
+    const orig = state.rights[rPos];
+    sfxTap(); speakText(L.pairs[orig].r);
+    state.selR = rPos; render(); tryResolve();
+  });
+
+  requestAnimationFrame(drawRibbons);
+}
+
+document.getElementById('nextLessonBtn').onclick = ()=>{
+  sfxTap();
+  try { window.parent.postMessage({ type: 'douloud-practice-nav', action: 'next-lesson' }, window.location.origin); } catch {}
+};
+document.getElementById('replayBtn').onclick = ()=>{ sfxTap(); resetLesson(state.lessonIdx); };
+document.getElementById('hear').onclick = ()=>{ sfxTap(); setSay(`Lesson ${LESSONS[state.lessonIdx].num}: ${LESSONS[state.lessonIdx].title}`, LESSONS[state.lessonIdx].ar); };
+document.getElementById('arBtn').onclick = (e)=>{ state.ar=!state.ar; e.currentTarget.setAttribute('aria-pressed',state.ar); sfxTap(); setSay(state.lastEn,state.lastAr); };
+document.getElementById('sndBtn').onclick = (e)=>{ state.snd=!state.snd; e.currentTarget.setAttribute('aria-pressed',state.snd); sfxTap(); };
+
+window.addEventListener('message', (e)=>{
+  if(e.origin !== window.location.origin)return;
+  if(e.data?.type === 'douloud-companion'){ state.who = e.data.who === 1 ? 1 : 0; }
+  if(e.data?.type === 'douloud-practice-lesson' && typeof e.data.lessonIdx === 'number'){
+    resetLesson(Math.max(0, Math.min(LESSONS.length - 1, e.data.lessonIdx)));
+  }
+});
+
+resetLesson(state.lessonIdx);
+</script>
+</body>
+</html>

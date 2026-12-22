@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HOME_INTRO } from '../data/activityIntros';
-import { sfx, speak, stopSpeaking } from '../utils/audio';
+import { hasChosenCompanion, useCompanion } from '../utils/companion';
+import { sfx, speak, stopSpeaking, subscribeSpeech } from '../utils/audio';
 import { CharacterMascot, MascotMood } from './CharacterMascot';
 import { EmojiArtwork, HOME_ISLAND_IMAGE_URL } from './FairSprites';
 
@@ -64,7 +65,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef({ down: false, dragged: false, startX: 0, scrollLeft: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [girlMood, setGirlMood] = useState<MascotMood>('wave');
+  const [companion, setCompanion] = useCompanion();
+  const [showPicker, setShowPicker] = useState(() => !hasChosenCompanion());
+  const [girlMood, setGirlMood] = useState<MascotMood>('idle');
   const [boyMood, setBoyMood] = useState<MascotMood>('idle');
   const [girlReaction, setGirlReaction] = useState(0);
   const [boyReaction, setBoyReaction] = useState(0);
@@ -76,82 +79,127 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   } | null>(null);
   const greetIdxRef = useRef({ girl: 0, boy: 0 });
   const greetTimerRef = useRef<number | null>(null);
-  const ambientTimerRef = useRef<number | null>(null);
+  const sawSpeechRef = useRef(false);
+
+  const clearGreetTimer = () => {
+    if (greetTimerRef.current !== null) {
+      window.clearTimeout(greetTimerRef.current);
+      greetTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
+    if (showPicker) return;
     const autoIntroId = window.setTimeout(() => {
-      const line = HOME_INTRO.girl;
-      setActiveSpeaker('girl');
-      setGirlMood(line.mood);
-      setBoyMood('proud');
-      setGirlReaction((n) => n + 1);
-      setGreetBubble({ who: 'girl', en: line.en, ar: line.ar });
-      speak(line.en, 0.86, 'girl');
+      const line = HOME_INTRO[companion];
+      sawSpeechRef.current = false;
+      setActiveSpeaker(companion);
+      setGirlMood(companion === 'girl' ? line.mood : 'idle');
+      setBoyMood(companion === 'boy' ? line.mood : 'idle');
+      if (companion === 'girl') setGirlReaction((n) => n + 1);
+      else setBoyReaction((n) => n + 1);
+      setGreetBubble({ who: companion, en: line.en, ar: line.ar });
+      speak(line.en, 0.86, companion);
 
-      if (greetTimerRef.current !== null) window.clearTimeout(greetTimerRef.current);
+      clearGreetTimer();
       greetTimerRef.current = window.setTimeout(() => {
         greetTimerRef.current = null;
+        if (!sawSpeechRef.current) {
+          setGreetBubble(null);
+          setActiveSpeaker(null);
+          setGirlMood('idle');
+          setBoyMood('idle');
+        }
+      }, 4800);
+    }, 180);
+
+    return () => {
+      window.clearTimeout(autoIntroId);
+      clearGreetTimer();
+      stopSpeaking();
+    };
+  // Only auto-greet once on initial HomeHub mount when picker is already dismissed
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const chooseCompanion = (who: 'girl' | 'boy') => {
+    sfx.greet();
+    setCompanion(who);
+    setShowPicker(false);
+    const line = HOME_INTRO[who];
+    sawSpeechRef.current = false;
+    setActiveSpeaker(who);
+    setGirlMood(who === 'girl' ? line.mood : 'idle');
+    setBoyMood(who === 'boy' ? line.mood : 'idle');
+    if (who === 'girl') setGirlReaction((n) => n + 1);
+    else setBoyReaction((n) => n + 1);
+    setGreetBubble({ who, en: line.en, ar: line.ar });
+    speak(line.en, 0.86, who);
+    clearGreetTimer();
+    greetTimerRef.current = window.setTimeout(() => {
+      greetTimerRef.current = null;
+      if (!sawSpeechRef.current) {
         setGreetBubble(null);
         setActiveSpeaker(null);
         setGirlMood('idle');
         setBoyMood('idle');
-      }, 4800);
-    }, 180);
-
-    let turn: 'girl' | 'boy' = 'boy';
-    const intervalId = window.setInterval(() => {
-      if (greetTimerRef.current !== null) return;
-      const who = turn;
-      turn = turn === 'girl' ? 'boy' : 'girl';
-      if (who === 'girl') {
-        setGirlMood('wave');
-      } else {
-        setBoyMood('wave');
       }
-      ambientTimerRef.current = window.setTimeout(() => {
-        if (greetTimerRef.current !== null) return;
-        setGirlMood('idle');
-        setBoyMood('idle');
-      }, 2200);
-    }, 8500);
+    }, 4800);
+  };
 
-    return () => {
-      window.clearTimeout(autoIntroId);
-      window.clearInterval(intervalId);
-      if (greetTimerRef.current !== null) window.clearTimeout(greetTimerRef.current);
-      if (ambientTimerRef.current !== null) window.clearTimeout(ambientTimerRef.current);
-      stopSpeaking();
-    };
-  }, []);
+  // Keep HomeHub speech bubble visible while reading aloud, then hide 950ms after speech ends
+  useEffect(() => {
+    if (!greetBubble) return;
+    return subscribeSpeech((speaking) => {
+      if (speaking) {
+        sawSpeechRef.current = true;
+        clearGreetTimer();
+      } else if (sawSpeechRef.current) {
+        sawSpeechRef.current = false;
+        clearGreetTimer();
+        greetTimerRef.current = window.setTimeout(() => {
+          greetTimerRef.current = null;
+          setGreetBubble(null);
+          setActiveSpeaker(null);
+          setGirlMood('idle');
+          setBoyMood('idle');
+        }, 950);
+      }
+    });
+  }, [greetBubble]);
 
   const triggerGreet = (who: 'girl' | 'boy') => {
     sfx.greet();
+    setCompanion(who);
     const list = who === 'girl' ? GIRL_GREETINGS : BOY_GREETINGS;
     const idx = greetIdxRef.current[who] % list.length;
     greetIdxRef.current[who] += 1;
     const line = list[idx];
 
+    sawSpeechRef.current = false;
     speak(line.en, 0.86, who);
     setActiveSpeaker(who);
     if (who === 'girl') {
       setGirlMood(line.mood);
-      setBoyMood('proud');
+      setBoyMood('idle');
       setGirlReaction((n) => n + 1);
     } else {
       setBoyMood(line.mood);
-      setGirlMood('proud');
+      setGirlMood('idle');
       setBoyReaction((n) => n + 1);
     }
     setGreetBubble({ who, en: line.en, ar: line.ar });
 
-    if (greetTimerRef.current !== null) window.clearTimeout(greetTimerRef.current);
+    clearGreetTimer();
     greetTimerRef.current = window.setTimeout(() => {
       greetTimerRef.current = null;
-      setGreetBubble(null);
-      setActiveSpeaker(null);
-      setGirlMood('idle');
-      setBoyMood('idle');
-    }, 3000);
+      if (!sawSpeechRef.current) {
+        setGreetBubble(null);
+        setActiveSpeaker(null);
+        setGirlMood('idle');
+        setBoyMood('idle');
+      }
+    }, 4800);
   };
 
   const centerStage = useCallback(() => {
@@ -306,7 +354,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         <div className="island-stage">
           <img
             src={HOME_ISLAND_IMAGE_URL}
-            alt="Floating sky island fun fair with ferris wheel, carousel, giant teddy bears, hot air balloon, and bridges"
+            alt="Floating Algerian Casbah sky island with sunlit citadel, minaret, colorful houses, waterfalls, and clouds"
             className="island-art"
             referrerPolicy="no-referrer"
           />
@@ -344,7 +392,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           >
             <span className="landmark-halo" aria-hidden="true" />
             <span className="landmark-medallion float-slow" aria-hidden="true">
-              <EmojiArtwork emojis="🎡" size="6.8cqh" />
+              <img src="/assets/icons/badge_word_games.png?v=5" alt="" className="home-badge-ico" draggable={false} />
             </span>
             <span className="landmark-sign">
               Fun Games
@@ -371,7 +419,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             <span className="landmark-halo" aria-hidden="true" />
             <span className="landmark-medallion" aria-hidden="true">
               <span className="landmark-tag">Play!</span>
-              <EmojiArtwork emojis="🎪" size="8.2cqh" />
+              <img src="/assets/icons/badge_vocabulary.png?v=5" alt="" className="home-badge-ico featured" draggable={false} />
             </span>
             <span className="landmark-sign">
               Learn English
@@ -401,7 +449,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               style={{ animationDelay: '-1.1s' }}
               aria-hidden="true"
             >
-              <EmojiArtwork emojis="✏️" size="6.4cqh" />
+              <img src="/assets/icons/badge_dictation.png?v=5" alt="" className="home-badge-ico" draggable={false} />
             </span>
             <span className="landmark-sign">
               Writing Lab
@@ -431,7 +479,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               style={{ animationDelay: '-2.2s' }}
               aria-hidden="true"
             >
-              <EmojiArtwork emojis="🎈" size="6.8cqh" />
+              <img src="/assets/icons/badge_storytime.png?v=5" alt="" className="home-badge-ico" draggable={false} />
             </span>
             <span className="landmark-sign">
               Describe a situation
@@ -461,7 +509,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               style={{ animationDelay: '-1.6s' }}
               aria-hidden="true"
             >
-              <EmojiArtwork emojis="🎤" size="6.4cqh" />
+              <img src="/assets/icons/badge_listening.png?v=5" alt="" className="home-badge-ico" draggable={false} />
             </span>
             <span className="landmark-sign">
               Pronunciation
@@ -491,7 +539,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               style={{ animationDelay: '-0.5s' }}
               aria-hidden="true"
             >
-              <EmojiArtwork emojis="🧩" size="6.4cqh" />
+              <img src="/assets/icons/badge_homework.png?v=5" alt="" className="home-badge-ico" draggable={false} />
             </span>
             <span className="landmark-sign">
               Practice
@@ -504,16 +552,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       {/* Lina & Amine Mascots */}
       <button
         type="button"
-        className="home-greeter left"
+        className={`home-greeter left${companion === 'girl' ? ' selected' : ''}`}
         onClick={() => triggerGreet('girl')}
-        aria-label="Say hello to Lina"
+        aria-label="Choose Lina"
       >
-        {greetBubble?.who === 'girl' && (
-          <span className="greeter-bubble">
-            {greetBubble.en}
-            <small className="ar">{greetBubble.ar}</small>
-          </span>
-        )}
         <CharacterMascot
           character="girl"
           mood={girlMood}
@@ -523,21 +565,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           interactive
           height="clamp(146px, 25dvh, 220px)"
         />
-        <span className="greeter-name">Lina</span>
+        <span className="greeter-name">Lina {companion === 'girl' ? '★' : ''}</span>
       </button>
 
       <button
         type="button"
-        className="home-greeter right"
+        className={`home-greeter right${companion === 'boy' ? ' selected' : ''}`}
         onClick={() => triggerGreet('boy')}
-        aria-label="Say hello to Amine"
+        aria-label="Choose Amine"
       >
-        {greetBubble?.who === 'boy' && (
-          <span className="greeter-bubble">
-            {greetBubble.en}
-            <small className="ar">{greetBubble.ar}</small>
-          </span>
-        )}
         <CharacterMascot
           character="boy"
           mood={boyMood}
@@ -547,33 +583,71 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           interactive
           height="clamp(146px, 25dvh, 220px)"
         />
-        <span className="greeter-name">Amine</span>
+        <span className="greeter-name">Amine {companion === 'boy' ? '★' : ''}</span>
       </button>
+
+      {/* First-time Companion Picker Modal */}
+      {showPicker && (
+        <div
+          className="companion-picker-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="companion-picker-title"
+        >
+          <div className="companion-picker-card">
+            <h2 id="companion-picker-title" className="companion-picker-title">
+              Choose your companion
+              <small className="ar">اختر رفيقك في المغامرة</small>
+            </h2>
+            <p className="companion-picker-sub">
+              You can switch anytime using the bottom-right button.
+            </p>
+            <div className="companion-choice-grid">
+              <button
+                type="button"
+                className="companion-choice-card girl"
+                onClick={() => chooseCompanion('girl')}
+              >
+                <CharacterMascot character="girl" mood="idle" height={156} />
+                <span className="companion-choice-name lina">Lina</span>
+              </button>
+              <button
+                type="button"
+                className="companion-choice-card boy"
+                onClick={() => chooseCompanion('boy')}
+              >
+                <CharacterMascot character="boy" mood="idle" height={156} />
+                <span className="companion-choice-name amine">Amine</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile bottom dock */}
       <nav className="mobile-dock" aria-label="Park attractions">
         <button type="button" onClick={onOpenMap}>
-          <EmojiArtwork emojis="🎪" size={22} />
+          <img src="/assets/icons/badge_vocabulary.png?v=5" alt="" className="dock-badge-ico" draggable={false} />
           Learn
         </button>
         <button type="button" onClick={onOpenPractice}>
-          <EmojiArtwork emojis="🧩" size={22} />
+          <img src="/assets/icons/badge_homework.png?v=5" alt="" className="dock-badge-ico" draggable={false} />
           Practice
         </button>
         <button type="button" onClick={onOpenFun}>
-          <EmojiArtwork emojis="🎡" size={22} />
+          <img src="/assets/icons/badge_word_games.png?v=5" alt="" className="dock-badge-ico" draggable={false} />
           Games
         </button>
         <button type="button" onClick={onOpenWriting}>
-          <EmojiArtwork emojis="✏️" size={22} />
+          <img src="/assets/icons/badge_dictation.png?v=5" alt="" className="dock-badge-ico" draggable={false} />
           Write
         </button>
         <button type="button" onClick={onOpenPronunciation}>
-          <EmojiArtwork emojis="🎤" size={22} />
+          <img src="/assets/icons/badge_listening.png?v=5" alt="" className="dock-badge-ico" draggable={false} />
           Speak
         </button>
         <button type="button" onClick={onOpenSituations}>
-          <EmojiArtwork emojis="🎈" size={22} />
+          <img src="/assets/icons/badge_storytime.png?v=5" alt="" className="dock-badge-ico" draggable={false} />
           Scenes
         </button>
       </nav>

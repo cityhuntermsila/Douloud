@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who am I? — Mystery Stage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lalezar&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14343b;--paper:#fffdf6;--coral:#e8452f;--sea:#0f8f96;--sun:#ffc21f;--soft:#4c666b;--plum:#6b2b55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 25%,#9e3b5c 0%,#632140 58%,#3c1227 100%);color:var(--ink);font:600 17px/1.35 "Baloo Bhaijaan 2","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+[lang=ar]{direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+.big{background:var(--coral);color:#fff;font-weight:800;font-size:20px;line-height:1.1;border-radius:999px;padding:10px 26px;box-shadow:0 5px 0 #97250f}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #97250f}
+.big.alt{background:var(--sea);box-shadow:0 5px 0 #0a5b60}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#hud{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
+#hud button{pointer-events:auto}
+#say{flex:1;max-width:580px;background:var(--paper);border-radius:20px 20px 20px 4px;padding:8px 15px;font-weight:800;font-size:19px;line-height:1.2;min-height:52px;box-shadow:0 5px 0 rgba(20,52,59,.2)}
+#say span{display:block;font-size:15.5px;font-weight:600;color:var(--soft);margin-top:2px}
+#say.no{background:#ffd9cf}#say.yes{background:#fff0a8}
+#btns{display:flex;gap:7px;margin-inline-start:auto;flex-wrap:wrap;justify-content:flex-end}
+.ic{width:46px;height:46px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:22px;line-height:1;box-shadow:0 4px 0 rgba(20,52,59,.2)}
+.ic[aria-pressed=true]{background:var(--sun)}
+.ic svg{width:24px;height:24px}
+#pts{padding:0 14px;border-radius:24px;background:var(--ink);color:#fff;height:46px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#pts svg{width:21px;height:21px}
+
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:74px 16px 18px;gap:clamp(10px,2vh,18px);z-index:2}
+.top-meta{display:flex;align-items:center;gap:10px;background:rgba(255,253,246,.94);padding:4px 14px;border-radius:999px;font-weight:800;font-size:15px;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.nav-mini{width:34px;min-height:34px;height:34px;border-radius:50%;background:#e6f3f2;font-weight:800;font-size:15px;display:grid;place-items:center}
+.nav-mini:hover{background:var(--sun)}
+.stage-mid{width:min(960px,100%);display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,30px)}
+#host{width:clamp(88px,14vw,148px);height:clamp(106px,18vw,176px);object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.38));flex:none;transition:transform .25s ease}
+#host.bounce{transform:translateY(-10px) scale(1.06)}
+.clue-stage{flex:1;max-width:600px;background:linear-gradient(180deg,#fffdf6,#fff5d6);border:4px solid var(--sun);border-radius:26px;padding:clamp(14px,2.4vw,22px);box-shadow:0 10px 0 rgba(0,0,0,.28);text-align:center;position:relative}
+.mystery-box{width:clamp(74px,11vw,106px);height:clamp(74px,11vw,106px);margin:0 auto 8px;border-radius:22px;background:linear-gradient(180deg,#ffd23e,#f4a61d);display:grid;place-items:center;box-shadow:0 6px 0 #b87408;transition:transform .3s cubic-bezier(.22,1.5,.36,1)}
+.mystery-box.open{background:linear-gradient(180deg,#fff,#eefaf6);border:3px solid var(--sea);transform:scale(1.1);box-shadow:0 6px 0 var(--sea)}
+.mystery-box .q{font-family:"Lalezar",sans-serif;font-size:clamp(44px,7vw,62px);color:#6d3500;line-height:1}
+.mystery-box img{width:82%;height:82%;object-fit:contain}
+.clue-txt{margin:0;font-size:clamp(19px,2.7vw,27px);font-weight:800;line-height:1.25;color:var(--ink)}
+.clue-ar{margin:5px 0 0;font-size:clamp(15px,2vw,19px);font-weight:700;color:#b83b24}
+.doors{width:min(860px,100%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,18px)}
+.door{background:linear-gradient(180deg,#fffdf6,#f6f1e2);border:4px solid #d9b86c;border-radius:24px 24px 16px 16px;padding:clamp(10px,1.8vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 7px 0 #8f6b24;transition:transform .14s ease,border-color .14s ease,background .14s ease}
+.door:hover:not(:disabled){transform:translateY(-4px);border-color:var(--sun);background:#fffef4}
+.door:active:not(:disabled){transform:translateY(3px);box-shadow:0 3px 0 #8f6b24}
+.door img{width:clamp(54px,8.5vw,84px);height:clamp(54px,8.5vw,84px);object-fit:contain;filter:drop-shadow(0 4px 6px rgba(20,52,59,.18))}
+.door b{font-size:clamp(16px,2.1vw,21px);line-height:1.1;text-align:center}
+.door small{font-size:clamp(13px,1.6vw,16px);color:var(--soft);font-weight:700;line-height:1.1}
+.door .knum{position:absolute;top:6px;left:8px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.door{position:relative}
+.door.ok{background:linear-gradient(180deg,#d8f7e3,#a8e8be);border-color:#1f9d5b;box-shadow:0 7px 0 #137343;transform:scale(1.04)}
+.door.no{background:#ffd6cd;border-color:var(--coral);animation:wobble .38s ease}
+.door.dim{opacity:.52}
+@keyframes wobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:rgba(36,12,24,.72);overflow:auto;z-index:8}
+.card{background:var(--paper);border-radius:30px;padding:20px clamp(16px,3vw,34px) 24px;width:min(760px,100%);text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.3);border:5px solid var(--sun)}
+.sheet h1,.sheet h2{font-family:"Lalezar","Baloo Bhaijaan 2",sans-serif;font-weight:400;line-height:1;margin:0;font-size:clamp(34px,6vw,54px);color:var(--sea)}
+.sheet h1 span,.sheet h2 span{display:inline-block;font-size:.66em;color:var(--coral)}
+.card p{margin:6px 0 14px;color:var(--soft);font-weight:600}
+.rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.round-btn{background:#eef6f5;border:3px solid #b8d8d6;border-radius:22px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:20px;box-shadow:0 6px 0 #8fb7b5;transition:transform .14s ease,background .14s ease}
+.round-btn:hover{background:#ffeaa0;border-color:var(--sun);transform:translateY(-2px)}
+.round-btn img{width:68px;height:68px;object-fit:contain}
+.round-btn small{font-size:15px;color:var(--soft);font-weight:700}
+.stars{display:flex;justify-content:center;gap:4px;margin-top:4px}.stars svg{width:24px;height:24px}
+#end .stars svg{width:54px;height:54px}
+#words{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin:12px 0 14px;max-height:220px;overflow:auto;padding:2px}
+#words button{border-radius:16px;background:#eef6f5;padding:6px 6px 8px;font-weight:700;line-height:1.12;font-size:14.5px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#words button:hover{background:#ffe48a}
+#words img{width:46px;height:46px;object-fit:contain}
+#words span{display:block;font-weight:600;color:var(--soft);font-size:13px}
+#go{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.plain{font-weight:800;text-decoration:underline;color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  #hud{flex-direction:column-reverse;left:8px;right:8px;top:8px}
+  #say{font-size:16px;flex:none;width:100%;min-height:46px;padding:6px 12px}
+  #say span{font-size:13.5px}
+  .ic,#pts{height:40px}.ic{width:40px;font-size:19px}
+  #stage{padding:112px 10px 12px;justify-content:flex-start;overflow:auto}
+  #host{display:none}
+  .doors{gap:8px}
+  .door{padding:8px 6px}
+  .door .knum{display:none}
+  .rounds{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<svg id="bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <radialGradient id="spot" cx="50%" cy="18%" r="60%">
+      <stop offset="0%" stop-color="#fff4b8" stop-opacity=".42"/>
+      <stop offset="65%" stop-color="#ffd23e" stop-opacity=".08"/>
+      <stop offset="100%" stop-color="#ffd23e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <polygon points="440,0 760,0 1080,700 120,700" fill="url(#spot)"/>
+  <ellipse cx="600" cy="645" rx="560" ry="90" fill="#c98d55"/>
+  <ellipse cx="600" cy="645" rx="540" ry="72" fill="#e0a96f"/>
+  <path d="M0 0h190q-40 190 20 380t-30 320H0z" fill="#b82c4e"/>
+  <path d="M40 0h50q-26 200 14 390t-18 310H40z" fill="#d94266" opacity=".55"/>
+  <path d="M1200 0h-190q40 190-20 380t30 320h180z" fill="#b82c4e"/>
+  <path d="M1160 0h-50q26 200-14 390t18 310h46z" fill="#d94266" opacity=".55"/>
+  <path d="M0 0h1200v46q-75 40-150 0t-150 0-150 0-150 0-150 0-150 0-150 0-150 0z" fill="#d93255"/>
+  <path d="M0 46q75 40 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0" fill="none" stroke="#ffc21f" stroke-width="7"/>
+  <g fill="#fff5b8">
+    <circle cx="240" cy="18" r="8"/><circle cx="360" cy="18" r="8"/><circle cx="480" cy="18" r="8"/>
+    <circle cx="600" cy="18" r="8"/><circle cx="720" cy="18" r="8"/><circle cx="840" cy="18" r="8"/><circle cx="960" cy="18" r="8"/>
+  </g>
+</svg>
+<svg id="fx" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<div id="hud">
+  <div id="say" aria-live="polite"></div>
+  <div id="btns">
+    <div id="pts"></div>
+    <button class="ic" id="hear" aria-label="Listen again"></button>
+    <button class="ic" id="ar" aria-label="Show Arabic" aria-pressed="false">ع</button>
+    <button class="ic" id="snd" aria-label="Sound" aria-pressed="true"></button>
+    <button class="ic" id="map" aria-label="Choose a round" title="Choose a round">
+      <svg viewBox="0 0 26 26"><path d="M13 24S4 15 4 9.5a9 9 0 0 1 18 0C22 15 13 24 13 24z" fill="#e8452f"/><circle cx="13" cy="9.5" r="3.6" fill="#fff"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="stage" hidden>
+  <div class="top-meta">
+    <button class="nav-mini" id="prev" aria-label="Previous">◀</button>
+    <span id="prog">Riddle 1 / 9</span>
+    <button class="nav-mini" id="nextMini" aria-label="Next">▶</button>
+  </div>
+  <div class="stage-mid">
+    <img id="host" src="/assets/mascots/amine-idle.png" alt="">
+    <div class="clue-stage">
+      <div class="mystery-box" id="mbox"><span class="q">?</span></div>
+      <p class="clue-txt" id="clueTxt"></p>
+      <p class="clue-ar" id="clueAr" lang="ar" hidden></p>
+    </div>
+  </div>
+  <div class="doors" id="doors"></div>
+  <button class="big alt" id="nextBtn" hidden>Next riddle →</button>
+</main>
+
+<section class="sheet" id="start">
+  <div class="card">
+    <h1>Who am I? <span lang="ar">من أنا؟</span></h1>
+    <p>Read or listen to the mystery clue and open the right illustrated door!<span lang="ar">اقرأ أو استمع إلى اللغز وافتح الباب الصحيح!</span></p>
+    <div class="rounds" id="rounds"></div>
+  </div>
+</section>
+
+<section class="sheet" id="end" hidden>
+  <div class="card">
+    <div class="stars" id="est"></div>
+    <h2 id="eh"></h2>
+    <p id="ep"></p>
+    <div id="go"><button class="big" id="nextRound"></button><button class="plain" id="again">Play again</button></div>
+    <div id="words"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ICO={
+  baker:'/assets/icons/custom_baker.png',
+  pilot:'/assets/icons/custom_pilot.png',
+  mechanic:'/assets/icons/custom_mechanic.png',
+  nurse:'/assets/icons/custom_nurse.png',
+  farmer:'/assets/icons/custom_farmer.png',
+  teacher:'/assets/icons/custom_teacher.png',
+  tailor:'/assets/icons/custom_tailor.png',
+  dentist:'/assets/icons/custom_dentist.png',
+  driver:'/assets/icons/custom_bus_driver.png',
+  barber:'/assets/icons/custom_barber.png',
+  potter:'/assets/icons/amphora.png',
+  builder:'/assets/icons/custom_builder.png',
+  chef:'/assets/icons/custom_chef.png',
+  gardener:'/assets/icons/custom_gardener.png',
+  journalist:'/assets/icons/custom_journalist.png',
+  surgeon:'/assets/icons/custom_surgeon.png',
+  policeman:'/assets/icons/custom_policeman.png',
+  painter:'/assets/icons/custom_artist.png',
+  fireman:'/assets/icons/custom_fireman.png',
+  musician:'/assets/icons/custom_musician.png',
+  engineer:'/assets/icons/custom_engineer.png',
+  stadium:'/assets/icons/stadium.png',
+  bank:'/assets/icons/custom_bank.png',
+  library:'/assets/icons/custom_library.png',
+  museum:'/assets/icons/custom_museum.png',
+  'post office':'/assets/icons/custom_post_office.png',
+  mosque:'/assets/icons/mosque.png',
+  hotel:'/assets/icons/custom_hotel.png',
+  "the butcher's":'/assets/icons/cut_of_meat.png',
+  "the florist's":'/assets/icons/bouquet.png',
+  'petrol station':'/assets/icons/fuel_pump.png',
+  'café':'/assets/icons/hot_beverage.png',
+  train:'/assets/icons/train.png',
+  boat:'/assets/icons/sailboat.png',
+  plane:'/assets/icons/plane.png',
+  metro:'/assets/icons/metro.png',
+  bus:'/assets/icons/bus.png',
+  summer:'/assets/icons/sun.png',
+  spring:'/assets/icons/cherry_blossom.png',
+  winter:'/assets/icons/snowflake.png',
+  school:'/assets/icons/custom_school.png',
+  garage:'/assets/icons/custom_garage.png',
+  bike:'/assets/icons/bike.png',
+  passport:'/assets/icons/passport_control.png',
+  luggage:'/assets/icons/luggage.png'
+};
+const ARW={
+  baker:'خبّاز',pilot:'طيّار',mechanic:'ميكانيكي',nurse:'ممرّضة',farmer:'فلاح',teacher:'معلّم',
+  tailor:'خيّاط',dentist:'طبيب أسنان',driver:'سائق',barber:'حلاّق',potter:'خزّاف',builder:'بنّاء',
+  chef:'طبّاخ',gardener:'بستاني',journalist:'صحفي',surgeon:'جرّاح',policeman:'شرطي',painter:'رسّام',
+  fireman:'رجل إطفاء',musician:'موسيقي',engineer:'مهندس',stadium:'ملعب',bank:'بنك',library:'مكتبة',
+  museum:'متحف','post office':'مكتب البريد',mosque:'مسجد',hotel:'فندق',"the butcher's":'الجزّار',
+  "the florist's":'بائع الزهور','petrol station':'محطة الوقود','café':'مقهى',train:'قطار',boat:'قارب',
+  plane:'طائرة',metro:'مترو',bus:'حافلة',summer:'الصيف',spring:'الربيع',winter:'الشتاء',
+  school:'مدرسة',garage:'مرآب',bike:'دراجة',passport:'جواز سفر',luggage:'أمتعة'
+};
+const RIDDLES=[
+  {g:0,c:'I fix cars. I work in a garage.',ar:'أصلح السيارات وأعمل في المرآب.',o:['baker','pilot','mechanic'],a:'mechanic'},
+  {g:1,c:'I teach pupils. I work at school.',ar:'أعلّم التلاميذ وأعمل في المدرسة.',o:['nurse','farmer','teacher'],a:'teacher'},
+  {g:2,c:'I make bread and cakes.',ar:'أصنع الخبز والكعك.',o:['baker','tailor','dentist'],a:'baker'},
+  {g:3,c:'I fly planes.',ar:'أقود الطائرات في السماء.',o:['driver','pilot','barber'],a:'pilot'},
+  {g:4,c:'I make clothes with a sewing machine.',ar:'أخيط الملابس بآلة الخياطة.',o:['potter','tailor','builder'],a:'tailor'},
+  {g:5,c:'I report news at a TV station.',ar:'أنقل الأخبار في محطة تلفزيون.',o:['chef','gardener','journalist'],a:'journalist'},
+  {g:6,c:'I take care of plants and flowers.',ar:'أعتني بالنباتات والأزهار.',o:['surgeon','policeman','gardener'],a:'gardener'},
+  {g:7,c:'I cut hair.',ar:'أقصّ الشعر.',o:['barber','painter','fireman'],a:'barber'},
+  {g:8,c:'I take care of your teeth.',ar:'أعتني بأسنانك.',o:['musician','engineer','dentist'],a:'dentist'},
+  {g:9,c:'You read and borrow books here.',ar:'تقرأ وتستعير الكتب هنا.',o:['stadium','bank','library'],a:'library'},
+  {g:10,c:'You send letters here.',ar:'ترسل الرسائل من هنا.',o:['museum','post office','mosque'],a:'post office'},
+  {g:11,c:'You buy meat here.',ar:'تشتري اللحم من هنا.',o:['hotel',"the butcher's","the florist's"],a:"the butcher's"},
+  {g:12,c:'You see old things and history here.',ar:'تشاهد الأشياء القديمة والتاريخ هنا.',o:['petrol station','café','museum'],a:'museum'},
+  {g:13,c:'It flies in the sky.',ar:'تطير في السماء.',o:['train','boat','plane'],a:'plane'},
+  {g:14,c:'It goes on water.',ar:'يسير فوق الماء.',o:['metro','bus','boat'],a:'boat'},
+  {g:15,c:'It is cold and snowy.',ar:'إنه فصل بارد ومثلج.',o:['summer','spring','winter'],a:'winter'},
+  {g:16,c:'You sleep here on holidays.',ar:'تنام هنا في العطلة.',o:['school','garage','hotel'],a:'hotel'},
+  {g:17,c:'You need it to travel to another country.',ar:'تحتاجه للسفر إلى بلد آخر.',o:['bike','passport','luggage'],a:'passport'}
+];
+const ROUNDS=[
+  {n:'Round 1 · Jobs',ar:'الجولة 1 · المهن',ico:'/assets/icons/custom_mechanic.png',items:RIDDLES.slice(0,9)},
+  {n:'Round 2 · Town & Travel',ar:'الجولة 2 · المدينة والسفر',ico:'/assets/icons/passport_control.png',items:RIDDLES.slice(9,18)}
+];
+
+let sound=true,ac;const canTalk='speechSynthesis' in window;
+const talk=t=>{if(!sound||!canTalk||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.84;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}};
+const tune=(fs,step=.08,type='triangle',vol=.13)=>{if(!sound)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}};
+const SPK='<svg viewBox="0 0 28 28"><path d="M3 10h5l7-6v20l-7-6H3z" fill="currentColor"/>',WAV='<path d="M19 9q4 5 0 10M22.5 6q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',OFF='<path d="M19 10l7 8M26 10l-7 8" stroke="#e8452f" stroke-width="2.8" stroke-linecap="round"/></svg>',PLAY='<svg viewBox="0 0 26 26"><path d="M5 8q0-3 3-3h10q3 0 3 3v7q0 3-3 3h-6l-5 5v-5q-2 0-2-3z" fill="#0f8f96"/><path d="M11 8.5l6 3-6 3z" fill="#fff"/></svg>';
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.4L12 18l-6.5 3.7 1.4-7.4L1.5 9.2l7.3-.9z" fill="${on?'#ffc21f':'#d3dcdc'}"/></svg>`;
+
+const KEY='douloud-who-am-i-1';
+let best=[0,0],arab=0,who=0,roundIdx=0,idx=0,pts=0,err=0,solved=false,last='',bits=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){if(Array.isArray(d.best))best=[0,1].map(i=>Math.min(3,d.best[i]|0));arab=d.arab?1:0}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({best,arab}))}catch(e){}};
+const setWho=n=>{who=n?1:0;$('host').src=who?'/assets/mascots/lina-idle.png':'/assets/mascots/amine-idle.png'};
+const qp=new URLSearchParams(location.search).get('who');
+if(qp==='0'||qp==='1')setWho(Number(qp));else try{setWho(localStorage.getItem('douloud_companion')==='girl'?1:0)}catch(e){}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='douloud-companion')setWho(e.data.who)});
+addEventListener('storage',e=>{if(e.key==='douloud_companion'&&(e.newValue==='boy'||e.newValue==='girl'))setWho(e.newValue==='girl'?1:0)});
+
+const say=(en,ar,cls='')=>{last=en;$('say').className=cls;$('say').innerHTML=en+((arab||cls)&&ar?`<span lang="ar">${ar}</span>`:'');$('clueAr').hidden=!(arab||solved)};
+const score=()=>$('pts').innerHTML=STAR(1)+pts;
+const burst=(n=28)=>{if(calm)return;for(let i=0;i<n;i++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M0-9l3 6 6 3-6 3-3 6-3-6-6-3 6-3z');e.setAttribute('fill',['#ffc21f','#fff','#e8452f','#26c6da','#8fe3b4'][i%5]);$('fx').append(e);bits.push({e,x:600+(Math.random()-.5)*180,y:250,vx:(Math.random()-.5)*720,vy:-220-Math.random()*380,t:1})}};
+let t0=0;const frame=n=>{const dt=Math.min(.04,(n-t0)/1000);t0=n;for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.x*2).toFixed(0)}) scale(${Math.max(0,b.t*1.4).toFixed(2)})`);if(b.t<=0){b.e.remove();bits.splice(i,1)}}requestAnimationFrame(frame)};requestAnimationFrame(n=>{t0=n;frame(n)});
+
+const renderMenu=()=>{
+  $('stage').hidden=true;$('end').hidden=true;$('start').hidden=false;
+  $('rounds').innerHTML=ROUNDS.map((r,i)=>`<button class="round-btn" data-r="${i}"><img src="${r.ico}" alt=""><b>${r.n}</b><small lang="ar">${r.ar}</small><div class="stars">${[1,2,3].map(k=>STAR(k<=best[i])).join('')}</div></button>`).join('');
+  document.querySelectorAll('.round-btn').forEach(b=>b.onclick=()=>startRound(Number(b.dataset.r)));
+  say('Choose a round to play!','اختر جولة لتبدأ!');
+};
+const startRound=r=>{
+  roundIdx=r;idx=0;pts=0;err=0;
+  $('start').hidden=true;$('end').hidden=true;$('stage').hidden=false;
+  score();renderQ();
+};
+const renderQ=()=>{
+  const list=ROUNDS[roundIdx].items,q=list[idx];
+  solved=false;
+  $('prog').textContent=`Riddle ${idx+1} / ${list.length}`;
+  $('clueTxt').textContent=`“${q.c}”`;
+  $('clueAr').textContent=q.ar;
+  $('clueAr').hidden=!arab;
+  $('mbox').className='mystery-box';
+  $('mbox').innerHTML='<span class="q">?</span>';
+  $('nextBtn').hidden=true;
+  $('doors').innerHTML=q.o.map((opt,k)=>`<button class="door" data-opt="${opt.replace(/"/g,'&quot;')}"><span class="knum">${k+1}</span><img src="${ICO[opt]}" alt=""><b>${opt}</b>${arab?`<small lang="ar">${ARW[opt]||''}</small>`:''}</button>`).join('');
+  document.querySelectorAll('.door').forEach(btn=>btn.onclick=()=>pick(btn.dataset.opt,btn));
+  say(q.c,q.ar);
+  talk(q.c);
+};
+const pick=(opt,btn)=>{
+  if(solved)return;
+  const q=ROUNDS[roundIdx].items[idx];
+  if(opt===q.a){
+    solved=true;pts+=3;score();
+    btn.classList.add('ok');
+    document.querySelectorAll('.door').forEach(b=>{if(b!==btn)b.classList.add('dim')});
+    $('mbox').className='mystery-box open';
+    $('mbox').innerHTML=`<img src="${ICO[q.a]}" alt="${q.a}">`;
+    $('clueAr').hidden=false;
+    $('host').classList.add('bounce');setTimeout(()=>$('host').classList.remove('bounce'),520);
+    burst(32);tune([523,659,784,1047]);
+    say(`Yes! It is ${q.a}!`,`أحسنت! الإجابة هي: ${ARW[q.a]||q.a}`,'yes');
+    talk(q.a);
+    try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'douloud-fungame-won',key:`rid:${q.g}`},location.origin)}catch(e){}
+    $('nextBtn').hidden=false;
+    $('nextBtn').textContent=idx<ROUNDS[roundIdx].items.length-1?'Next riddle →':'See my stars!';
+  }else{
+    err++;btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');
+    tune([240,185],.11,'sine',.2);
+    say(`Not ${opt}. Try again!`,`ليست ${ARW[opt]||opt}، حاول مرة أخرى!`,'no');
+    talk('Try again!');
+    setTimeout(()=>btn.classList.remove('no'),420);
+  }
+};
+const finishRound=()=>{
+  const list=ROUNDS[roundIdx].items;
+  const n=err<=2?3:err<=6?2:1;
+  best[roundIdx]=Math.max(best[roundIdx],n);save();
+  $('stage').hidden=true;$('end').hidden=false;
+  $('est').innerHTML=[1,2,3].map(i=>STAR(i<=n)).join('');
+  $('eh').innerHTML=`${ROUNDS[roundIdx].n} complete!`;
+  $('ep').innerHTML=`${pts} points, ${err} wrong ${err===1?'try':'tries'}. Tap any card to listen!<span lang="ar">أحسنت! اضغط على أي بطاقة للاستماع إليها.</span>`;
+  $('nextRound').textContent=roundIdx===0?'Next: Town & Travel':'Choose a round';
+  $('words').innerHTML=list.map(q=>`<button data-w="${q.a.replace(/"/g,'&quot;')}"><img src="${ICO[q.a]}" alt=""><b>${q.a}</b><span lang="ar">${ARW[q.a]||''}</span></button>`).join('');
+  tune([523,659,784,1047,784,1047,1319],.11);
+  talk('Well done! Round complete!');
+};
+
+$('nextBtn').onclick=()=>{if(idx<ROUNDS[roundIdx].items.length-1){idx++;renderQ()}else finishRound()};
+$('prev').onclick=()=>{const len=ROUNDS[roundIdx].items.length;idx=(idx-1+len)%len;renderQ()};
+$('nextMini').onclick=()=>{const len=ROUNDS[roundIdx].items.length;idx=(idx+1)%len;renderQ()};
+$('nextRound').onclick=()=>roundIdx===0?startRound(1):renderMenu();
+$('again').onclick=()=>startRound(roundIdx);
+$('map').onclick=renderMenu;
+$('words').onclick=e=>{const b=e.target.closest('[data-w]');if(b)talk(b.dataset.w)};
+$('hear').innerHTML=PLAY;$('hear').onclick=()=>talk(last);
+$('ar').setAttribute('aria-pressed',!!arab);
+$('ar').onclick=()=>{arab=arab?0:1;save();$('ar').setAttribute('aria-pressed',!!arab);if(!$('stage').hidden){const q=ROUNDS[roundIdx].items[idx];$('clueAr').hidden=!(arab||solved);document.querySelectorAll('.door').forEach(b=>{const opt=b.dataset.opt,sm=b.querySelector('small');if(arab&&!sm){const s=document.createElement('small');s.setAttribute('lang','ar');s.textContent=ARW[opt]||'';b.append(s)}else if(!arab&&sm)sm.remove()});say(q.c,q.ar,solved?'yes':'')}};
+$('snd').innerHTML=SPK+WAV;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').innerHTML=SPK+(sound?WAV:OFF);if(!sound&&canTalk)speechSynthesis.cancel()};
+addEventListener('keydown',e=>{if($('stage').hidden)return;if(['1','2','3'].includes(e.key)){const btn=document.querySelectorAll('.door')[Number(e.key)-1];if(btn)btn.click()}else if(e.key==='Enter'&&!$('nextBtn').hidden)$('nextBtn').click()});
+
+score();renderMenu();
+}
+</script>
+</body>
+</html>
